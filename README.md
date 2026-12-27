@@ -16,7 +16,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 
 - **Melody.** For singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
 - **Sa.** Pitches that keep sounding (the drone) and the notes held steady are scored together. The three best candidates are offered. Sa can be changed, nudged by 10 cents, or hummed.
-- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
+- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
+- **Typical phrases.** Where phrases of the raaga are on file, the page plays them where it heard them, and lists those marked by musicians in Saraga.
 - **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
 - **Notation.** The melody is read as the raaga's swaras by finding the cheapest path through them, then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
@@ -29,10 +30,9 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | Melody pitch within 50 cents | 90% of sung frames | 35 test clips of the Saraga Carnatic Melody Synth dataset. They are synthetic, and the network was trained on the same kind, so expect less on concerts |
 | First suggestion for Sa right | 77% after 1 minute, 86% after 2 | 57 clips from 19 Saraga concerts. The balance of the score was tuned on some of them |
 | Sa among the three suggestions | 95% | the same clips |
-
 | Raaga, for the 40 learned | right first 67% of the time (29 of 43), in the top three 81% | 43 clips of concerts and albums, first 90 seconds, Sa not given. Used only for testing, and to set how certain the page sounds |
-| Raaga, for the 70 known by scale | right first 14% of the time (5 of 36), in the top three 25% | 36 recordings of the same kind |
-| Those 70 after one or two lessons | right first 7 of 17, before 4 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these |
+| Raaga, for the 70 known by scale | right first 19% of the time (7 of 36), in the top three 33% | 36 recordings of the same kind |
+| Those 70 after one or two lessons | right first 8 of 17, before 6 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these |
 | Written swaras right and in order | 59% (tuned on: 59%) | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) against their printed notation, with Sa, raaga and beats given. The settings were tuned on 16 recordings of 4 others. Without the raaga or the beats, 53% over all 28 |
 
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
@@ -41,6 +41,7 @@ The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devaga
 
 On the 40 raagas in turn left out of the training recordings, with Sa given, the right one came first 16% of the time and in the top three 40%, from their scale alone. Before the scale was judged by itself this was 9% and 30%.
 
+The phrases, and Arabhi's G3 and N3 sung close to M1 and S, were chosen while looking at three clips of Abheri and three of Arabhi. With Sa given, Arabhi came 1st, 3rd and 5th, and Abheri 1st, 1st and 4th. Before, the best was 6th. This needs new recordings to be sure of.
 
 The varnams are the [Carnatic Varnam Dataset](https://zenodo.org/records/7726167) (Koduri and others, 2014), used only for testing. Singers also depart from the printed page, so 100% is not possible.
 
@@ -48,8 +49,8 @@ Labels for held notes, oscillations and slides, and the gamaka signs in the nota
 
 ## Files
 
-`app.js` is the page, `written.js` its notation, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
+`app.js` is the page, `written.js` its notation, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, `data/` the phrases, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
 
 ## Licence
 
-MIT. The models and fonts have their own licences: see [models/README.md](models/README.md), `fonts/OFL.txt` and `vendor/onnxruntime/`.
+MIT, except `data/saraga-phrases.json`, which is CC BY-NC-SA 4.0 (see [data/README.md](data/README.md)). The models and fonts have their own licences: see [models/README.md](models/README.md), `fonts/OFL.txt` and `vendor/onnxruntime/`.

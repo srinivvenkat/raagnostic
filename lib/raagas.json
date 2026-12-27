@@ -23,7 +23,7 @@
 {"name": "Ritigaula", "mela": 22, "up": "S G2 R2 G2 M1 N2 D2 M1 N2 N2 S", "down": "S N2 D2 M1 G2 M1 P M1 G2 R2 S", "karnatik": "rIti gowLa", "surabhi": "reethigowlai", "dataset": "Rītigauḷa"},
 {"name": "Saveri", "mela": 15, "up": "S R1 M1 P D1 S", "down": "S N3 D1 P M1 G3 R1 S", "karnatik": "sAvEri", "surabhi": "saveri", "dataset": "Sāvēri"},
 {"name": "Atana", "mela": 29, "up": "S R2 M1 P N3 S", "down": "S N3 D2 P M1 P G3 R2 S", "karnatik": "aThANA", "surabhi": "atana", "dataset": "Aṭāna"},
-{"name": "Arabhi", "mela": 29, "up": "S R2 M1 P D2 S", "down": "S N3 D2 P M1 G3 R2 S", "karnatik": "Arabi", "surabhi": "arabhi"},
+{"name": "Arabhi", "mela": 29, "up": "S R2 M1 P D2 S", "down": "S N3 D2 P M1 G3 R2 S", "sung": "S D2 P M1 R2 S", "karnatik": "Arabi", "surabhi": "arabhi"},
 {"name": "Kanada", "mela": 22, "up": "S R2 G2 M1 N2 S", "down": "S N2 P M1 G2 M1 R2 S", "karnatik": "kAnaDA", "surabhi": "kannada", "dataset": "Kānaḍa"},
 {"name": "Bilahari", "mela": 29, "up": "S R2 G3 P D2 S", "down": "S N3 D2 P M1 G3 R2 S", "karnatik": "bilahari", "surabhi": "bilahari", "dataset": "Bilahari"},
 {"name": "Yamunakalyani", "mela": 65, "up": "S R2 G3 P M2 P D2 S", "down": "S D2 P M2 P G3 R2 S", "karnatik": "yamunA kalyANi", "surabhi": "yamuna-kalyani"},

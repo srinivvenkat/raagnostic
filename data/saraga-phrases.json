@@ -1,0 +1,314 @@
+{
+"about": "Typical phrases by raaga, as marked by musicians in the Saraga Carnatic collection (Srinivasamurthy, Gulati, Caro Repetto and Serra, 2021, https://zenodo.org/records/4301737). Changed: repeated swaras joined, the five most marked kept. Licence: CC BY-NC-SA 4.0, unlike the rest of this repository.",
+"phrases": {
+"Saramati": [
+"P D N D N S N D M",
+"G M S R G M",
+"M P D N D M G",
+"P D N S R G M G S",
+"S N D M G M G S"
+],
+"Kharaharapriya": [
+"M P D P M G R G N D P",
+"S R D N D P M",
+"N D G R",
+"P D N P D N S R M G R S",
+"R G M P D N D P"
+],
+"Vasantha": [
+"G M D M G M G R S N",
+"S N D M G M D N S"
+],
+"Todi": [
+"P G M D",
+"M P D P M G",
+"P G M N D",
+"N S R S N D",
+"D N S R G R S"
+],
+"Kedaragaula": [
+"P N D P M G R",
+"R P M G S R",
+"M P N S R",
+"S R S N D P",
+"R P M G S R M P"
+],
+"Bhairavi": [
+"G M P G M G R",
+"N R N D P",
+"N S R G M G R S",
+"R N D P",
+"S R N D M P"
+],
+"Senchurutti": [
+"M P G R G S R G",
+"P N D N P M P M G M",
+"M G S R M G S",
+"M P D S D P M D P M G",
+"M P D S D P M D P M G"
+],
+"Kuntalavarali": [
+"S M P D N D N D P M P M",
+"M N D S N D S",
+"S M P N D",
+"S M P M P D N D P N D P M",
+"D N D P M P D M"
+],
+"Sri": [
+"S R G R S N S R G R S",
+"P N S R N S R G R S",
+"P M P R M R M P M P",
+"S N P M R G R S N",
+"P M R G R S"
+],
+"Sahana": [
+"N S D N D P",
+"P M G M R G R S",
+"R G M P M D",
+"R G M P M G M R G R S",
+"N S R G M R G R S"
+],
+"Kamas": [
+"N S N S N S N D P",
+"P D P D N R S N D P M",
+"G M P N D P D N S",
+"M G M N D N P D N R S",
+"N D N S N R S"
+],
+"Jaunpuri": [
+"N S R G S N S D N P",
+"S D P D M P S D P",
+"S G R N S D N P"
+],
+"Surati": [
+"N D N S N D P",
+"R M P N D P D M G P M R",
+"M P M G P M R",
+"R M P N D S N D P",
+"M G P M G R M S"
+],
+"Dhanyasi": [
+"P N S R S N S D P",
+"P G M P N S D P",
+"S G R S R N S",
+"M G R S G M P",
+"S G M G R S"
+],
+"Suddha Dhanyasi": [
+"N S P M P S N P M P",
+"N S G M P N S N P",
+"N S N P M G P M G M G S"
+],
+"Mohanam": [
+"D R S D P",
+"D R S D P G P D",
+"S R S D P D",
+"S D R S D P",
+"S R G P R S"
+],
+"Sindhubhairavi": [
+"G M P D N S R S N D P M G R S",
+"P D P M G R G",
+"N D P D P G R G S R N",
+"M G R S N S G M",
+"S N D P D N S R G R S"
+],
+"Ritigaula": [
+"G M N S",
+"N S G M",
+"N M G R S",
+"N D M N S",
+"S N D M N S"
+],
+"Nilambari": [
+"G M P S N P",
+"S R G M G R G R G M G",
+"G M P S N P N P M G",
+"S N D N S N P",
+"S N D N S N P"
+],
+"Hamirkalyani": [
+"S R S M G P M D P",
+"M P D N S R S N D P M D P M",
+"M G P M D P M G P M R"
+],
+"Kanada": [
+"R P G M R S R S",
+"S R P G M R S",
+"G R G P M G R S",
+"G M R S",
+"N R S P"
+],
+"Nattai": [
+"G M R S R S",
+"S N R S N P S N R S",
+"S N P M G M R S",
+"R S N P M R S R G"
+],
+"Maand": [
+"G M D N R S N D M P G S R G"
+],
+"Gaula": [
+"S N P M G M R S",
+"P M G M R G M R S",
+"S N P M R G M R S",
+"R P M G M R S",
+"S N M R G M R S"
+],
+"Harikambhoji": [
+"G M P D N D P M G R",
+"S R N D N",
+"N D P M G R G M P M G R S",
+"P D N S D N D P M",
+"N D P M G R G M P M G R S"
+],
+"Kambhoji": [
+"M G P D S",
+"S N D P D",
+"S N P D S",
+"P D S N D",
+"S R G M R G S"
+],
+"Ahiri": [
+"P D P D N S R S",
+"P M G M G R",
+"M G M G M G R",
+"P D N S N D N D P",
+"S R G M G R S"
+],
+"Saurashtram": [
+"N D N D P",
+"P M G M R",
+"P M D N S R S",
+"P N S D N D P",
+"M D N S R S N S N D N D P"
+],
+"Bagesri": [
+"P D S N D G M",
+"G M D N D N R S"
+],
+"Kapi": [
+"P D P M G M G M",
+"N P G R M P",
+"P M P M R G S R M P",
+"N S R M P N M P N S P G R S N",
+"G R S R M P S N"
+],
+"Tilang": [
+"G M P G M P N M P S",
+"N S N S N P N P M G",
+"G M P G M P M P S"
+],
+"Behag": [
+"M P M G R G S",
+"G M P N D S",
+"D N R S N D P G M P",
+"G M P D N D P",
+"P M D P G M G R"
+],
+"Begada": [
+"S N D P",
+"M G R S",
+"M P M P D P S",
+"G M D M R S",
+"M G M P D P"
+],
+"Kalyani": [
+"D M G R S",
+"M P D N D P",
+"S N D R S N P",
+"G D P M G R",
+"M P G R S"
+],
+"Madhyamavati": [
+"P M N P M R S",
+"R M P N S N",
+"N S R M S R S"
+],
+"Sriranjani": [
+"N D M D N S N D N",
+"N D M D N D M G R",
+"S N D M G M",
+"R G M R G R S R S",
+"R G M R G R S"
+],
+"Simhendramadhyamam": [
+"P M D P M R G R",
+"P M G R",
+"N D N S R",
+"S R G R G M",
+"S N D N S"
+],
+"Shanmukhapriya": [
+"N D P M P D N D N S",
+"P D N S N D N",
+"P D N S R G S R G R S N S R S D",
+"G M P D N S N D",
+"P D N S R G S R G R S N S R S"
+],
+"Sankarabharanam": [
+"S D N S",
+"D P M R G D P",
+"P S N D N P",
+"S P M G",
+"M P D N S R S"
+],
+"Bahudari": [
+"P D N S P M G"
+],
+"Saveri": [
+"P D N D P M G R",
+"P D S N D",
+"P D P M G R",
+"D P M G R",
+"S R M P D N D P M D"
+],
+"Pantuvarali": [
+"S D P M",
+"P M G M P M G R S N R G",
+"S N D N M D",
+"G M P D P D N D P M R"
+],
+"Purvikalyani": [
+"G M D S N D P M G R G R S",
+"S R G S P M G M P M G R S",
+"D N D P M G R G M P D P S",
+"P D P S R S"
+],
+"Brindavana Saranga": [
+"P N S N S N P M",
+"M P N S R S N S",
+"R M R S R M P N S",
+"M N P M R M S R S",
+"P S P R M P"
+],
+"Varali": [
+"S G R G P M",
+"S G R S",
+"S N G R S N",
+"M P D P D P M G R S N",
+"P M G R S G"
+],
+"Desh": [
+"R M P N D P",
+"S N M R S N D P",
+"N R S N D P",
+"M G R G R M P",
+"N P M P N S N D P"
+],
+"Lalita": [
+"D M G M R",
+"M D M G M R",
+"R S N D M"
+],
+"Latangi": [
+"P M N D P M G R G R",
+"G M P D N D P M G R",
+"S R S R G R S N D",
+"P D N S R G R S N D P D N"
+],
+"Suddha Saveri": [
+"S R M P D P"
+]
+}
+}

@@ -2,6 +2,7 @@ import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
 import { Raagas, describe, relatives, moments, roles } from './lib/raaga.js';
 import { notation } from './written.js';
+import { touched, find } from './lib/phrases.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
 const cents = hz => 1200 * Math.log2(hz / BASE), hertz = c => BASE * 2 ** (c / 1200);
@@ -229,7 +230,7 @@ function judge(force) {   // the raaga and Sa are weighed together, unless Sa wa
   const r = raagas.judge(line.subarray(0, done()), list); answer = r.raagas; if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
 }
 function showAnswer() {
-  $('answer').hidden = !rec && !answer; showKin(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
+  $('answer').hidden = !rec && !answer; showKin(); showPhrases(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
   const [a, b] = answer, plain = a.share >= SURE, close = !plain && a.share + b.share >= SURE, early = busy || running; $('fix').hidden = early || !$('teach').hidden;
   $('verdict').textContent = (plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
   const row = (t, up) => { const s = document.createElement('span'); s.textContent = `${up} ${t}`; return s; }; $('scale').replaceChildren(...(a.raaga.up ? [row(a.raaga.up, close ? `${a.raaga.name} up:` : 'Up:'), row(a.raaga.down, close ? `${a.raaga.name} down:` : 'Down:')] : []), ...(close && b.raaga.up ? [row(b.raaga.up, `${b.raaga.name} up:`), row(b.raaga.down, `${b.raaga.name} down:`)] : []));
@@ -240,13 +241,20 @@ function showAnswer() {
 function showKin() {   // neighbours of the first raaga, the swaras that decide, and where to hear them
   const list = answer && !busy && !running && sa ? relatives(answer) : []; $('near').hidden = !list.length; $('missing').textContent = ''; if (!list.length) return $('kin').replaceChildren();
   const top = answer[0].raaga.name, heard = line.subarray(0, done()), and = a => a.map(m => m.way && m.way !== 'up and down' ? `${m.name} ${m.way}` : m.name).join(' and ');
-  const never = roles(answer[0].raaga).map((r, k) => r === 0 && !moments(heard, cents(sa), k).total ? SWARAS[k] : '').filter(Boolean); if (never.length) $('missing').textContent = `${top} uses ${never.join(' and ')}, which was not heard here. That speaks against it.`;
+  const never = roles(answer[0].raaga, true).map((r, k) => r === 0 && !moments(heard, cents(sa), k).total ? SWARAS[k] : '').filter(Boolean); if (never.length) $('missing').textContent = `${top} uses ${never.join(' and ')}, which was not heard here. That speaks against it.`;
   $('kin').replaceChildren(...list.map(r => {
     const li = document.createElement('li'), p = document.createElement('p'), acts = document.createElement('div'); acts.className = 'acts'; const said = [r.more.length && `also uses ${and(r.more)}`, r.less.length && `does not use ${r.less.map(m => m.name).join(' or ')}`, r.other.length && `uses ${r.other.map(m => `${m.name} ${m.way === 'up and down' ? 'both up and down' : m.way}`).join(' and ')}`].filter(Boolean);
     p.textContent = said.length ? `${r.raaga.name} ${said.length > 2 ? said.slice(0, -1).join(', ') + ', and ' + said.at(-1) : said.join(' and ')}.` : `${r.raaga.name} has the same scale. Only its phrases tell it from ${top}.`; li.append(p);
     for (const m of [...r.more, ...r.less]) { const at = moments(heard, cents(sa), m.swara); if (!at.total) { const s = document.createElement('span'); s.className = 'note'; s.textContent = `${m.name} was not heard.`; acts.append(s); } for (const t of at.best) { const b = document.createElement('button'); b.textContent = `${m.name} at ${clock(t)}`; b.onclick = () => play(Math.max(0, t - .8), t + 1.2); acts.append(b); } }
     if (acts.childNodes.length) li.append(acts); return li;
   }));
+}
+let marked = {}; fetch('data/saraga-phrases.json').then(r => r.json()).then(d => { marked = d.phrases; showPhrases(); }).catch(e => console.error(e));
+function showPhrases() {   // typical phrases of the first raaga: where they were heard, and what musicians marked
+  const top = answer && !busy && !running && sa ? answer[0].raaga.name : '', known = raagas?.phrases[top]?.phrases || [], more = marked[top] || []; $('typical').hidden = !known.length && !more.length; if ($('typical').hidden) return;
+  $('typicalname').textContent = `Typical phrases of ${top}`; const t = known.length ? touched(line.subarray(0, done()), cents(sa)) : [], plain = p => p.replace(/[\^v]/g, ''), found = known.map(p => [plain(p), find(t, p)]), heard = found.filter(f => f[1].length), not = found.filter(f => !f[1].length).map(f => f[0]);
+  $('phrases').replaceChildren(...heard.map(([p, at]) => { const b = document.createElement('button'); b.textContent = `${p} at ${clock(at[0])}` + (at.length > 1 ? `, ${at.length} times` : ''); let k = 0; b.onclick = () => { const a = at[k++ % at.length]; play(Math.max(0, a - .4), a + 2); }; return b; }));
+  $('marked').textContent = [not.length && `Not found: ${not.join(', ')}. Gamakas can hide a phrase.`, more.length && `Marked by musicians in Saraga: ${more.map(p => p.replaceAll(' ', '\u00a0')).join(', ')}.`].filter(Boolean).join(' ');
 }
 const pack = e => { const top = Math.max(...e.x), b = Uint8Array.from(e.x, v => Math.round(255 * v / top)); let s = ''; for (const v of b) s += String.fromCharCode(v); return { name: e.name, seconds: e.seconds, top, x: btoa(s) }; };
 const unpack = e => { const s = atob(e.x); if (s.length !== 3720 || typeof e.name !== 'string' || !(e.top > 0)) throw new Error('not a lesson'); return { name: e.name.slice(0, 60), seconds: +e.seconds || 0, x: Float64Array.from(s, c => c.charCodeAt(0) / 255 * e.top) }; };

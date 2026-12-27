@@ -46,15 +46,71 @@ def describe(cents):
     return np.concatenate([np.sqrt(p / max(p.sum(), 1)).ravel() for p in parts])
 
 
-def clips(job):
-    number, path = job
-    rng = np.random.default_rng(number)
+def touched(cents):
+    """The swaras held or turned at, in order, None for a pause. The same as touched in lib/phrases.js."""
+    heard = ~np.isnan(cents)
+    safe = np.where(heard, cents, 1e6)
+    note = np.where(heard, np.floor(safe / 100 + 0.5), -999).astype(int)
+    label = np.where(heard & (np.abs(safe - 100 * note) <= 45), note, -999)
+    edge = np.concatenate([[0], np.flatnonzero(np.diff(label)) + 1, [len(cents)]])
+    out, last = [], -99
+    for a, b in zip(edge, edge[1:]):
+        if label[a] == -999:
+            continue
+        turn = False
+        if 2 <= b - a < 8 and a > 2 and b < len(cents) - 2 and heard[a - 2] and heard[b + 1]:
+            middle = safe[(a + b) // 2]
+            turn = (safe[a - 2] - middle) * (safe[b + 1] - middle) > 0
+        if b - a < 8 and not turn:
+            continue
+        if a - last > 35:
+            out.append(None)
+        if not out or out[-1] != label[a]:
+            out.append(int(label[a]))
+        last = b
+    return out
+
+
+def count(swaras, phrase):
+    """The same as find in lib/phrases.js."""
+    first, *rest = [(SEMITONE[s.lstrip("^v")], s[0] == "^") for s in phrase.split()]
+    found = 0
+    for i, now in enumerate(swaras):
+        if now is None or now % 12 != first[0]:
+            continue
+        j = i
+        for swara, up in rest:
+            step = (swara - now) % 12 or 12
+            then = now + step if up else now + step - 12
+            j += 1
+            if j < len(swaras) and swaras[j] not in (None, then) and min(now, then) < swaras[j] < max(now, then):
+                j += 1
+            if j >= len(swaras) or swaras[j] != then:
+                break
+            now = then
+        else:
+            found += 1
+    return found
+
+
+def melody(path):
+    """cents above Sa every 0.01 s, nan where silent."""
     rows = np.fromstring(path.read_text(), sep=" ").reshape(-1, 2)
     hop = np.median(np.diff(rows[:2000, 0]))
     at = np.round(np.arange(0, rows[-1, 0], 0.01) / hop).astype(int)
     hz = rows[np.minimum(at, len(rows) - 1), 1]
     tonic = float(path.with_suffix(".tonicFine").read_text().split()[0])
-    cents = np.where(hz > 0, 1200 * np.log2(np.maximum(hz, 1) / tonic), np.nan)
+    return np.where(hz > 0, 1200 * np.log2(np.maximum(hz, 1) / tonic), np.nan)
+
+
+def clips(job):
+    number, path, phrases = job
+    rng = np.random.default_rng(number)
+    cents = melody(path)
+    middle = cents[max(0, len(cents) // 2 - 4500) :][:9000]
+    minutes = max((~np.isnan(middle)).sum() / 6000, 0.1)
+    swaras = touched(middle)
+    rates = [[count(swaras, p) / minutes for p in ps] for ps in phrases]
     out = []
     long = []
     for i in range(24):
@@ -64,7 +120,7 @@ def clips(job):
         if (~np.isnan(part)).sum() >= 500:
             out.append(describe(part + rng.normal(0, 8)))
             long.append(n >= 6000)
-    return np.array(out, "f4"), np.array(long)
+    return np.array(out, "f4"), np.array(long), rates
 
 
 def transpose(x, k):
@@ -78,8 +134,8 @@ def scale(raaga):
     """Which swaras go up and down, and which steps are taken between them."""
     out = []
     steps = []
-    for way in ("up", "down"):
-        notes = [SEMITONE[s] for s in raaga[way].split()]
+    for way in (raaga["up"], raaga.get("sung", raaga["down"])):
+        notes = [SEMITONE[s] for s in way.split()]
         used, taken = np.zeros(12), np.zeros((12, 12))
         used[notes] = 1
         taken[notes[:-1], notes[1:]] = 0.6
@@ -93,7 +149,7 @@ def roles(raagas):
     up, down = np.zeros((2, len(raagas), 12), bool)
     for i, r in enumerate(raagas):
         up[i, [SEMITONE[s] for s in r["up"].split()]] = True
-        down[i, [SEMITONE[s] for s in r["down"].split()]] = True
+        down[i, [SEMITONE[s] for s in r.get("sung", r["down"]).split()]] = True
     used = up | down
     beside = np.roll(used, 1, 1) | np.roll(used, -1, 1)
     return np.stack([up & down, up & ~down, down & ~up, ~used & beside, ~used & ~beside], 2).astype("f4")
@@ -162,18 +218,26 @@ if __name__ == "__main__":
     folder, target = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     raagas = json.loads((pathlib.Path(__file__).parent.parent / "lib/raagas.json").read_text())
     names = json.loads(next(folder.rglob("ragaId_to_ragaName_mapping.json")).read_text())
+    typical = json.loads((pathlib.Path(__file__).parent.parent / "data/phrases.json").read_text())
     place = {r["dataset"]: i for i, r in enumerate(raagas) if "dataset" in r}
     paths = sorted(folder.rglob("*.pitch"))
     with Pool() as pool:
-        found = pool.map(clips, enumerate(paths), chunksize=4)
+        found = pool.map(clips, [(i, p, [v["phrases"] for v in typical.values()]) for i, p in enumerate(paths)], 4)
     raaga = [place[names[next(p for p in path.parts if p in names)]] for path in paths]
-    x, long = (np.concatenate(a) for a in zip(*found))
+    x, long = (np.concatenate(a) for a in zip(*[f[:2] for f in found]))
     y = np.repeat(raaga, [len(f[1]) for f in found])
     model = learn(x, y, raagas)
     fit = judge(x[long][::3], y[long][::3], raagas)
+    phrases = {}
+    for k, (name, entry) in enumerate(typical.items()):
+        rates = np.array([f[2][k] for f in found])
+        usual = rates.mean(0)
+        more = np.log((rates + 0.5) / (usual + 0.5)).mean(1)
+        numbers = dict(usual=[round(float(u), 4) for u in usual], mean=float(more.mean()), spread=float(more.std()))
+        phrases[name] = dict(phrases=entry["phrases"], **numbers)
     ways, ways_by = whole(model["ways"])
     means, means_by = whole(model["means"])
-    head = json.dumps(dict(noise=float(model["noise"]), kept=KEPT, means=len(means), fit=[round(float(w), 4) for w in fit])).encode()
+    head = json.dumps(dict(noise=float(model["noise"]), kept=KEPT, means=len(means), fit=[round(float(w), 4) for w in fit], phrases=phrases)).encode()
     head += b" " * (-len(head) % 4)
     with open(target, "wb") as f:
         f.write(np.uint32(len(head)).tobytes() + head)
