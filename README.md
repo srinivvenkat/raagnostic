@@ -52,7 +52,7 @@ The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devaga
 
 ### Learning song by song
 
-Pick a song whose raaga is known, play it, and the page compares its guess with the label, then learns the song either way. A song moves the raaga's average and adds its phrases (every four swaras touched in a row). The say of the phrases grows as songs add up: 5,000 of them weigh as much as what was known before. Each of the 40 raagas was hidden from training in turn, then taught from whole recordings, and tried on 2 minutes of recordings not learned from:
+Pick a song whose raaga is known, play it, and the page compares its guess with the label, then learns the song either way. With Test only ticked it learns nothing, and keeps a separate count. A song moves the raaga's average and adds its phrases (every four swaras touched in a row). The say of the phrases grows as songs add up: 5,000 of them weigh as much as what was known before. Each of the 40 raagas was hidden from training in turn, then taught from whole recordings, and tried on 2 minutes of recordings not learned from:
 
 | Songs learned | 0 | 1 | 2 | 4 | 8 |
 |---|---|---|---|---|---|
