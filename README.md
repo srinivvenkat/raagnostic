@@ -47,6 +47,18 @@ The certainty on the page is rough: real clips it was surest of were right only 
 
 The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devagandhari, Dhanyasi, Gaula, Harikambhoji, Husseni, Kalyani, Kamas, Kambhoji, Kanada, Kapi, Kedaragaula, Kharaharapriya, Madhyamavati, Mayamalavagaula, Mohanam, Mukhari, Natakurinji, Nattai, Pantuvarali, Purvikalyani, Ritigaula, Sahana, Sama, Sankarabharanam, Saveri, Senchurutti, Shanmukhapriya, Sindhubhairavi, Sri, Sriranjani, Surati, Todi, Varali, Yadukulakambhoji.
 
+### Learning song by song
+
+Pick a song whose raaga is known, play it, and the page compares its guess with the label, then learns the song either way. A song moves the raaga's average and adds its phrases (every four swaras touched in a row). The say of the phrases grows as songs add up: 5,000 of them weigh as much as what was known before. Each of the 40 raagas was hidden from training in turn, then taught from whole recordings, and tried on 2 minutes of recordings not learned from:
+
+| Songs learned | 0 | 1 | 2 | 4 | 8 |
+|---|---|---|---|---|---|
+| Right first, average only | 10% | 57% | 63% | 71% | 76% |
+| Right first, average and phrases | 10% | 60% | 68% | 78% | 84% |
+| In the top three, average and phrases | 43% | 86% | 89% | 91% | 95% |
+
+Phrases alone deciding was much worse (5% after one song, 48% after eight), and so was learning only from the songs guessed wrong. The weight was chosen on these same recordings. 37 more raagas, with scales from Karnatik, are named only after a song in them was learned.
+
 On the 40 raagas in turn left out of the training recordings, with Sa given, the right one came first 16% of the time and in the top three 40%, from their scale alone. Before the scale was judged by itself this was 9% and 30%.
 
 The phrases, and Arabhi's G3 and N3 sung close to M1 and S, were chosen while looking at three clips of Abheri and three of Arabhi. With Sa given, Arabhi came 1st, 3rd and 5th, and Abheri 1st, 1st and 4th. Before, the best was 6th. This needs new recordings to be sure of.

@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, relatives, moments, roles } from '../lib/raaga.js'; import { touched, find, parse, fours } from '../lib/phrases.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, counted, relatives, moments, roles } from '../lib/raaga.js'; import { touched, find, parse, fours } from '../lib/phrases.js';
 const list = JSON.parse(readFileSync(new URL('../lib/raagas.json', import.meta.url))), file = readFileSync(new URL('../models/raaga.bin', import.meta.url)), load = () => new Raagas(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), list);
 const AT = { S: 0, R1: 1, R2: 2, G1: 2, R3: 3, G2: 3, G3: 4, M1: 5, M2: 6, P: 7, D1: 8, D2: 9, N1: 9, D3: 10, N2: 10, N3: 11 }, SA = 1500;
 function sing(raaga, rounds = 4) {   // up and down the scale, 0.4 s a note with short slides
@@ -6,7 +6,7 @@ function sing(raaga, rounds = 4) {   // up and down the scale, 0.4 s a note with
   return Float64Array.from({ length: notes.length * 40 }, (_, i) => { const k = Math.floor(i / 40), t = i % 40, to = notes[k], from = notes[k - 1] ?? to; return SA + (t < 8 ? from + (to - from) * t / 8 : to); });
 }
 const hz = 55 * 2 ** (SA / 1200), scaleOf = r => r.up + r.down;
-test('every raaga has a scale that starts and ends on Sa', () => { assert.equal(list.length, 110); for (const r of list) { for (const s of `${r.up} ${r.down}`.split(' ')) assert.ok(s in AT, r.name + ' ' + s); } assert.equal(new Set(list.map(r => r.name)).size, 110); });
+test('every raaga has a scale that starts and ends on Sa', () => { assert.equal(list.length, 147); assert.equal(list.filter(r => !r.rare).length, 110); for (const r of list) { for (const s of `${r.up} ${r.down}`.split(' ')) assert.ok(s in AT, r.name + ' ' + s); } assert.equal(new Set(list.map(r => r.name)).size, 147); });
 test('a description does not depend on the octave or on Sa', () => {
   const c = sing(list[1]), a = describe(c, SA), b = describe(c.map(v => v + 1200), SA), d = describe(c.map(v => v + 340), SA + 340); for (let i = 0; i < a.length; i++) { assert.ok(Math.abs(a[i] - b[i]) < 1e-9); assert.ok(Math.abs(a[i] - d[i]) < 1e-9); }
   for (const [from, to] of [[0, 60], [60, 120], [120, 3720]]) { let s = 0; for (let i = from; i < to; i++) s += a[i] ** 2; assert.ok(Math.abs(s - 1) < 1e-6); }
@@ -20,7 +20,15 @@ test('a sung scale is matched, and Sa is found with it', () => {
 });
 test('a named recording teaches a raaga, also one that is not in the list, and can be forgotten', () => {
   const R = load(), odd = { up: 'S R1 G3 M2 D2 S', down: 'S D2 M2 G3 R1 S' }, c = sing(odd), guess = [{ hz, share: 1 }], first = R.judge(c, guess).raagas[0].raaga.name;
-  R.teach([{ name: 'My raaga', x: describe(c, SA) }]); const top = R.judge(c, guess).raagas[0].raaga; assert.equal(top.name, 'My raaga'); assert.equal(top.taught, 1); R.teach([]); assert.equal(R.judge(c, guess).raagas[0].raaga.name, first); assert.equal(R.raagas.length, 110);
+  R.teach([{ name: 'My raaga', x: describe(c, SA) }]); const top = R.judge(c, guess).raagas[0].raaga; assert.equal(top.name, 'My raaga'); assert.equal(top.taught, 1); R.teach([]); assert.equal(R.judge(c, guess).raagas[0].raaga.name, first); assert.equal(R.raagas.length, 147);
+});
+test('the phrases of a named recording count for its raaga, more with every song, and for a new raaga too', () => {
+  const R = load(), k = list.findIndex(r => r.name === 'Abheri'), t = touched(sing(list[k]), SA), fours = counted(t), x = describe(sing(list[k]), SA), say = (name, n) => { R.teach(Array.from({ length: n }, () => ({ name, x, fours: fours.map(([key, m]) => [key, m * 20]) }))); return R.phrased(t).at(name === 'Abheri' ? k : -1); };
+  assert.ok(fours.length && fours.every(([key, m]) => key >= 0 && m >= 1)); const none = say('Abheri', 0), one = say('Abheri', 1), four = say('Abheri', 4); assert.ok(one > none && four > one, `${none} ${one} ${four}`); const a = say('My raaga', 1), b = say('My raaga', 4); assert.ok(b > a); assert.equal(R.sung.length, 148); R.teach([]); assert.equal(R.phrased(t)[k], none);
+});
+test('a rare raaga is named only after a recording of it was taught', () => {
+  const R = load(), r = list.find(r => r.name === 'Malahari'), c = sing(r), guess = [{ hz, share: 1 }], names = () => R.judge(c, guess).raagas.map(q => q.raaga.name); assert.ok(r.rare && !names().includes('Malahari')); assert.equal(names().length, 110);
+  R.teach([{ name: 'Malahari', x: describe(c, SA) }]); assert.equal(names()[0], 'Malahari'); assert.equal(names().length, 111);
 });
 test('neighbours are told apart by their swaras', () => {
   const of = name => ({ raaga: list.find(r => r.name === name), share: .1 }), [abheri] = relatives([of('Suddha Dhanyasi'), of('Kalyani'), of('Abheri')]); assert.equal(abheri.raaga.name, 'Abheri'); assert.deepEqual(abheri.more.map(m => [m.name, m.way]), [['R2', 'only going down'], ['D2', 'only going down']]); assert.equal(abheri.less.length, 0);

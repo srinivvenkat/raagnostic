@@ -1,10 +1,11 @@
 import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
-import { Raagas, describe, relatives, moments, roles } from './lib/raaga.js';
+import { Raagas, describe, counted, relatives, moments, roles } from './lib/raaga.js';
 import { notation } from './written.js';
 import { touched, find } from './lib/phrases.js';
 import { tone, drone, wav } from './lib/sound.js';
 import { practising } from './practice.js';
+import { learningSongs } from './songs.js';
 import { families, narrow, chakraOf, chakraSwaras, parentSwaras, CHAKRAS, PARENTS } from './lib/family.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
@@ -116,7 +117,7 @@ $('open').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; pause(); $('msg').hidden = true; say('Opening the file');
   try {
     const b = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await f.arrayBuffer()), x = b.getChannelData(0).slice(); for (let c = 1; c < b.numberOfChannels; c++) { const y = b.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] += y[i]; } if (b.numberOfChannels > 1) for (let i = 0; i < x.length; i++) x[i] /= b.numberOfChannels;
-    if (b.duration > KEEP) fail('Only the first 10 minutes of this file are used.'); await take(x, 44100);
+    if (b.duration > KEEP) fail('Only the first 10 minutes of this file are used.'); songs.opened(f.name); await take(x, 44100);
   } catch (err) { console.error(err); say('Ready'); fail('This file could not be read as audio. Try an MP3, WAV or M4A file.'); }
 };
 $('demo').onclick = async () => { $('msg').hidden = true; pause(); say('Making the demo'); await new Promise(r => setTimeout(r, 30)); await take(demo(22050), 22050); };
@@ -234,16 +235,16 @@ let raagas = null, whole = null, answer = null, pick = {},   // whole: all raaga
    heardSa = [], lessons = [];
 const ENOUGH = 15, SURE = .7, LESSONS = 'raagnostic-lessons';   // seconds of melody before an answer; share for a plain answer
 Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json())]).then(([b, list]) => {
-  raagas = new Raagas(b, list); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true);
+  raagas = new Raagas(b, list); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true); songs.ready();
 }).catch(e => { console.error(e); fail('The raaga model could not be loaded, so raagas will not be named. The rest works.'); });
-const sung = () => { let k = 0; for (let i = 0; i < done(); i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => careful() ? Math.min(sure, n) : n;
+const sung = () => { let k = 0; for (let i = 0, to = done(); i < to; i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => careful() ? Math.min(sure, n) : n;
 function judge(force) {   // the raaga and Sa are weighed together, unless Sa was set by hand
   const list = chosen && sa ? [{ hz: sa, share: 1 }] : heardSa; if (!raagas || !list.length) { if (!chosen) { guesses = heardSa; sa = guesses[0]?.hz || null; } return showAnswer(); }
   if (sung() < ENOUGH) { whole = answer = null; if (!chosen) { guesses = heardSa; sa = guesses[0].hz; } return showAnswer(); }
   const r = raagas.judge(line.subarray(0, done()), list); whole = r.raagas; answer = narrow(whole, pick); if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
 }
 function showAnswer() {
-  $('answer').hidden = !rec && !answer; showFamily(); showKin(); showPhrases(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
+  songs.show();   $('answer').hidden = !rec && !answer; showFamily(); showKin(); showPhrases(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
   const [a, b] = answer, family = pick.mela ? PARENTS[pick.mela - 1] : pick.chakra ? `${CHAKRAS[pick.chakra - 1]} chakra` : '', plain = !family && a.share >= SURE, close = !family && !plain && a.share + b.share >= SURE, early = busy || running; $('fix').hidden = early || !$('teach').hidden;
   $('verdict').textContent = (family ? `Within ${family}, the closest is` : plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
   const row = (t, up) => { const s = document.createElement('span'); s.textContent = `${up} ${t}`; return s; }; $('scale').replaceChildren(...(a.raaga.up ? [row(a.raaga.up, close ? `${a.raaga.name} up:` : 'Up:'), row(a.raaga.down, close ? `${a.raaga.name} down:` : 'Down:')] : []), ...(close && b.raaga.up ? [row(b.raaga.up, `${b.raaga.name} up:`), row(b.raaga.down, `${b.raaga.name} down:`)] : []));
@@ -276,18 +277,24 @@ function showPhrases() {   // typical phrases of the first raaga: where they wer
   $('phrases').replaceChildren(...heard.map(([p, at]) => { const b = document.createElement('button'); b.textContent = `${p} at ${clock(at[0])}` + (at.length > 1 ? `, ${at.length} times` : ''); let k = 0; b.onclick = () => { const a = at[k++ % at.length]; play(Math.max(0, a - .4), a + 2); }; return b; }));
   $('marked').textContent = [not.length && `Not found: ${not.join(', ')}. Gamakas can hide a phrase.`, more.length && `Marked by musicians in Saraga: ${more.map(p => p.replaceAll(' ', '\u00a0')).join(', ')}.`, book.length && `In Subbarama Dikshitar's Sangita Sampradaya Pradarsini, 1904: ${book.map(p => p.replaceAll(' ', '\u00a0')).join(', ')}.`].filter(Boolean).join(' ');
 }
-const pack = e => { const top = Math.max(...e.x), b = Uint8Array.from(e.x, v => Math.round(255 * v / top)); let s = ''; for (const v of b) s += String.fromCharCode(v); return { name: e.name, seconds: e.seconds, top, x: btoa(s) }; };
-const unpack = e => { const s = atob(e.x); if (s.length !== 3720 || typeof e.name !== 'string' || !(e.top > 0)) throw new Error('not a lesson'); return { name: e.name.slice(0, 60), seconds: +e.seconds || 0, x: Float64Array.from(s, c => c.charCodeAt(0) / 255 * e.top) }; };
+const pack = e => { const top = Math.max(...e.x), b = Uint8Array.from(e.x, v => Math.round(255 * v / top)); let s = ''; for (const v of b) s += String.fromCharCode(v); return { name: e.name, seconds: e.seconds, top, x: btoa(s), fours: e.fours }; };
+const unpack = e => { const s = atob(e.x); if (s.length !== 3720 || typeof e.name !== 'string' || !(e.top > 0)) throw new Error('not a lesson'); return { name: e.name.slice(0, 60), seconds: +e.seconds || 0, x: Float64Array.from(s, c => c.charCodeAt(0) / 255 * e.top), fours: Array.isArray(e.fours) ? e.fours.filter(f => f?.[0] >= 0 && f[1] > 0) : [] }; };
 function learn() {
   raagas.teach(lessons); const by = new Map(); for (const e of lessons) by.set(e.name, (by.get(e.name) || 0) + 1);
   $('lessonlist').textContent = lessons.length ? `Learned from you: ${[...by].map(([k, v]) => `${k} (${v})`).join(', ')}.` : 'It has not learned any raaga from you yet. After a recording, use Name it yourself.'; $('lessonsave').disabled = $('lessonclear').disabled = !lessons.length;
 }
 function keepLessons() { try { localStorage.setItem(LESSONS, JSON.stringify(lessons.map(pack))); return true; } catch { return false; } }
+function teach(name) {   // what was heard, as a recording in this raaga; says whether the browser could store it
+  const heard = line.subarray(0, done()), at = cents(sa); lessons.push({ name, seconds: Math.round(sung()), x: describe(heard, at), fours: counted(touched(heard, at)) }); const kept = keepLessons(); learn(); judge(true); showSa(); facts(); return kept;
+}
+const songs = learningSongs({ $, fail, state: () => ({ rec, idle: !!rec && !busy && !running, seconds: sung(), ranked: whole, raagas: raagas?.raagas, lessons }), teach: name => {
+  const best = whole.find(q => q.raaga.name === name); if (best && !chosen) sa = best.hz; return teach(name);   // the label also says which Sa fits
+} });
 $('wrong').onclick = () => { $('teach').hidden = false; $('fix').hidden = true; $('taught').textContent = ''; $('teachname').value = ''; $('teachname').focus(); };
 $('teachno').onclick = () => { $('teach').hidden = true; showAnswer(); };
 $('teach').onsubmit = e => {
   e.preventDefault(); const typed = $('teachname').value.trim(); if (!typed || !answer || !sa) return; const same = raagas.raagas.find(r => r.name.toLowerCase() === typed.toLowerCase()), name = same?.name || typed;
-  lessons.push({ name, seconds: Math.round(sung()), x: describe(line.subarray(0, done()), cents(sa)) }); const kept = keepLessons(); learn(); $('teach').hidden = true; judge(true); showSa(); facts();
+  const kept = teach(name); $('teach').hidden = true;
   $('taught').textContent = `Learned as ${name}.` + (kept ? '' : ' This browser could not store it, so it lasts until the page is closed.');
 };
 $('lessonsave').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ format: 'raagnostic lessons', lessons: lessons.map(pack) })], { type: 'application/json' })); a.href = u; a.download = 'raagnostic-lessons.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };

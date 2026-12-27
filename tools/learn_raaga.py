@@ -147,8 +147,8 @@ def transpose(x, k):
 
 
 def sung(found, raaga, raagas):
-    """found: fours of each recording. Returns the fours, a row of scores for each of the 40, and how to mix those rows
-    into a row for every raaga."""
+    """found: fours of each recording. Returns the fours, how usual each is, a row of scores for each of the 40, and how to
+    mix those rows into a row for every raaga."""
     known = np.unique(raaga)
     keys = np.array(sorted(set().union(*found)))
     place = {k: i for i, k in enumerate(keys)}
@@ -171,7 +171,7 @@ def sung(found, raaga, raagas):
     mix = near @ np.linalg.inv(near[known] + np.eye(len(known)))
     mix += (1 - mix.sum(1, keepdims=True)) / len(known)  # what the scale does not explain stays at the average
     mix[known] = np.eye(len(known))
-    return keys[often].astype("<u4"), score, mix
+    return keys[often].astype("<u4"), usual[often], score, mix
 
 
 def scale(raaga):
@@ -271,7 +271,7 @@ if __name__ == "__main__":
     x, long = (np.concatenate(a) for a in zip(*[f[:2] for f in found]))
     y = np.repeat(raaga, [len(f[1]) for f in found])
     model = learn(x, y, raagas)
-    fit = judge(x[long][::3], y[long][::3], raagas)
+    fit = judge(x[long][::3], y[long][::3], [r for r in raagas if not r.get("rare")])  # the rare ones come last in the list
     phrases = {}
     for k, (name, entry) in enumerate(typical.items()):
         rates = np.array([f[2][k] for f in found])
@@ -281,13 +281,13 @@ if __name__ == "__main__":
         phrases[name] = dict(phrases=entry["phrases"], **numbers)
     ways, ways_by = whole(model["ways"])
     means, means_by = whole(model["means"])
-    keys, score, mix = sung([f[3] for f in found], raaga, raagas)
+    keys, usual_fours, score, mix = sung([f[3] for f in found], raaga, raagas)
     score, score_by = whole(score)
     head = json.dumps(dict(noise=float(model["noise"]), kept=KEPT, means=len(means), fit=[round(float(w), 4) for w in fit], phrases=phrases, fours=len(keys), sung=len(score))).encode()
     head += b" " * (-len(head) % 4)
     with open(target, "wb") as f:
         f.write(np.uint32(len(head)).tobytes() + head)
-        for a in (model["centre"], model["amount"], ways_by, means_by, score_by, mix):
+        for a in (model["centre"], model["amount"], ways_by, means_by, score_by, mix, usual_fours):
             f.write(a.astype("<f4").tobytes())
         f.write(keys.tobytes() + ways.tobytes() + means.tobytes() + score.tobytes())
     print(f"{len(paths)} recordings, {target.stat().st_size / 1e6:.2f} MB")

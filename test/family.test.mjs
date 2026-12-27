@@ -6,7 +6,7 @@ test('72 parents in 12 chakras, with the swaras each is known by', () => {
   assert.equal(CHAKRAS[chakraOf(22) - 1], 'Veda'); assert.equal(CHAKRAS[chakraOf(65) - 1], 'Rudra'); assert.equal(new Set(Array.from({ length: 72 }, (_, i) => parentSwaras(i + 1).join())).size, 72);
 });
 test('raagas on the list with all seven swaras belong to the parent that has them', () => {
-  const odd = []; for (const r of list) { const own = new Set(`${r.up} ${r.down}`.split(' ').map(s => SEMITONE[s])); if (own.size !== 7) continue; const p = new Set([0, 7, ...parentSwaras(r.mela).map(s => SEMITONE[s])]); if (![...own].every(k => p.has(k))) odd.push(r.name); }
+  const odd = []; for (const r of list) { const own = new Set(`${r.up} ${r.down}`.split(' ').map(s => SEMITONE[s])); if (own.size !== 7 || r.rare) continue; const p = new Set([0, 7, ...parentSwaras(r.mela).map(s => SEMITONE[s])]); if (![...own].every(k => p.has(k))) odd.push(r.name); }
   assert.deepEqual(odd, ['Anandabhairavi', 'Brindavana Saranga', 'Dhanasri']);   // Karnatik's own parent for these, although a swara differs
 });
 test('shares are added up by family, and narrowing keeps the order', () => {
