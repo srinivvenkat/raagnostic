@@ -4,6 +4,8 @@ Listens to Carnatic music, names the raaga, and draws the melody against the swa
 
 It takes the same inputs as [Chorde](https://github.com/srinivvenkat/chorde): the microphone, another browser tab (Chrome, Edge and Opera on computers), a recording, or a built-in demo. Sound is analysed on the device and never leaves it.
 
+Use it at https://srinivvenkat.github.io/raagnostic/ or [get the Android app](https://github.com/srinivvenkat/raagnostic/releases/latest/download/raagnostic.apk) (Android 10 or newer), which can also listen to other apps on the phone, such as YouTube. [What is new](https://github.com/srinivvenkat/raagnostic/releases/latest).
+
 ## Run it
 
 It is a static page with no build step, but it has to come from a web server:

@@ -61,6 +61,7 @@ body.practising main>:not(#practice,#msg),body.practising #bar>div:not(#pbar){di
 #wrote{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;margin:10px 0 0}#wrote dt{color:var(--soft);font-size:14px;padding-top:20px}#wrote dd{margin:0}#yours{display:contents}#takes{margin-top:14px;display:grid;gap:8px}#elsewhere{margin-top:12px;padding:12px 14px;border:1.5px solid var(--ink);border-radius:8px}#elsewhere p{margin:0 0 8px}
 #practice .check{display:flex;gap:10px;align-items:center;min-height:44px}#practice .check input{width:20px;height:20px;accent-color:var(--ink);margin:0}#mypitch{width:auto;flex:1 1 150px;max-width:220px}#savename{font:inherit;color:inherit;background:var(--bg);min-height:44px;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;flex:1 1 180px;max-width:360px}#savename:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #kept{margin-top:22px;padding-top:20px;border-top:1.5px solid var(--line)}#keptlist{list-style:none;margin:0;padding:0}#keptlist li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}#keptlist li:first-child{border-top:0}#keptlist li>span{flex:1 1 200px;overflow-wrap:anywhere}#keptlist small{display:block;color:var(--soft)}
+#getapp{margin:28px 0 20px;max-width:68ch}#getapp a{color:inherit;font-weight:700}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 @media(max-width:860px){#family .steps{grid-template-columns:minmax(0,1fr)}#answer{grid-template-columns:minmax(0,1fr)}#stage{grid-template-columns:minmax(0,1fr)}#curve{height:46vh;min-height:280px}#side{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:center;margin-top:14px}h1{font-size:20px}#state{font-size:14px}}
 </style></head><body>
@@ -135,6 +136,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <section id="mixer"><h2>Play back</h2><div class="acts" role="group" aria-label="What to play"><button id="mrec" aria-pressed="true">Recording</button><button id="mline" aria-pressed="false">Melody found</button><button id="msa" aria-pressed="false">Sa drone</button></div><div class="acts"><button id="half" aria-pressed="false">Half speed</button></div>
 <p class="note">Play the melody found on its own, or over the recording, to hear whether it is right.</p></section>
 </div>
+<p id="getapp"><a href="https://github.com/srinivvenkat/raagnostic/releases/latest/download/raagnostic.apk">Get the Android app</a>. It can listen to other apps on the phone, such as YouTube. For Android 10 or newer.</p>
 <details id="practicehelp"><summary>Practice against a recording</summary>
 <ol><li>Open or play a recording, and check its Sa.</li><li>Press <b>Practice</b>. The recording is divided into phrases at its pauses.</li><li>Hum your own Sa, if it is not the one in the recording.</li><li>Press <b>Listen, then sing</b>. Your voice is drawn over the phrase as you sing, and lined up with it afterwards.</li></ol></details>
 <details id="tabhelp"><summary>Listen to another tab</summary>
