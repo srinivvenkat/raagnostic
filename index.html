@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Raagnostic</title>
+<meta name="description" content="Listens to Carnatic music and draws its melody against the swaras. Finds Sa, and marks held notes, oscillations and slides. Works from the microphone, another browser tab or a recording, and all on this device.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:'Familjen Grotesk';font-weight:400;font-display:swap;src:url(fonts/400.woff2)}
+@font-face{font-family:'Familjen Grotesk';font-weight:500;font-display:swap;src:url(fonts/500.woff2)}
+@font-face{font-family:'Familjen Grotesk';font-weight:700;font-display:swap;src:url(fonts/700.woff2)}
+:root{color-scheme:light dark;--bg:light-dark(#f7faf9,#0f1716);--ink:light-dark(#12201e,#e9f2f0);--soft:light-dark(#526360,#9fb1ad);--line:light-dark(#cfdad7,#2b3a37);--grid:light-dark(#dfe7e5,#22302d);
+--steady:light-dark(#008c77,#17a096);--oscillation:light-dark(#d2432a,#e5593f);--slide:light-dark(#7a52c7,#9a78e6);--turn:light-dark(#526360,#9fb1ad)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif;overflow-x:clip;padding-bottom:104px}
+header,main{max-width:1320px;margin:auto;padding:0 max(16px,3vw)}header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:14px;padding-bottom:10px}
+h1{font-size:22px;margin:0;line-height:1.2;letter-spacing:-.01em}#state{color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+h2{font-size:20px;line-height:1.2;margin:0 0 10px}
+button,select,.file{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible,.file:focus-within,label:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}button:disabled,.file:has(:disabled),select:disabled{opacity:.4;cursor:default}
+[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 28px;align-items:start}
+#curve{display:block;width:100%;height:clamp(300px,52vh,520px);touch-action:pan-y;cursor:grab;border-block:1.5px solid var(--line)}
+#legend{display:flex;flex-wrap:wrap;gap:2px 18px;margin:8px 0 0;padding:0;list-style:none;color:var(--soft);font-size:14px}#legend i{display:inline-block;width:20px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px}
+#wheel{width:100%;max-width:300px;display:block;margin:auto}#wheel text{font-family:inherit;fill:var(--ink)}
+.note{color:var(--soft);font-size:14px;margin:6px 0 0;max-width:68ch}
+#seek{width:100%;height:44px;margin:0;accent-color:var(--ink)}#track{display:flex;align-items:center;gap:12px;margin-top:4px}#time{flex:none;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px 48px;margin-top:22px;padding-top:20px;border-top:1.5px solid var(--line)}
+#sahz{font-weight:700;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}#sahow{color:var(--soft);margin:2px 0 12px}.acts+.acts{margin-top:8px}#guesses button{font-variant-numeric:tabular-nums}#nudge button{width:48px;padding:0;font-size:20px}#pitch{width:auto;flex:1 1 150px;max-width:220px}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:20px;line-height:1.2;padding:0;margin-bottom:10px}
+.pick{display:grid;gap:8px;align-content:start}.pick label{display:flex;gap:10px;align-items:baseline;min-height:44px;padding:9px 14px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;line-height:1.35}.pick label:has(:checked){border-color:var(--ink)}.pick input{accent-color:var(--ink);margin:0}.pick small{display:block;color:var(--soft);font-size:14px}
+#moves{list-style:none;margin:0;padding:0}#moves li{padding:12px 0;border-top:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}#moves li:first-child{border-top:0;padding-top:0}#moves b i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}#moves span{color:var(--soft)}
+#moves .acts button{padding:4px 11px;font-variant-numeric:tabular-nums}
+#more{margin-top:12px}#msg{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:light-dark(#fbe3da,#4a251a)}
+details{border-top:1.5px solid var(--line);margin-top:28px;padding-top:6px}summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}details p{margin:4px 0 10px;max-width:72ch}details a{color:inherit}
+#bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw);z-index:2}#bar div{display:flex;gap:8px;max-width:1260px;margin:auto}
+#bar button,#bar .file{flex:1;min-height:52px;font-weight:500;padding:6px;display:grid;place-content:center;text-align:center;line-height:1.15}#bar .main{flex:1.5;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;font-size:18px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+@media(max-width:860px){#stage{grid-template-columns:minmax(0,1fr)}#curve{height:46vh;min-height:280px}#side{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;align-items:center;margin-top:14px}h1{font-size:20px}#state{font-size:14px}}
+</style></head><body>
+<header><h1>Raagnostic</h1><span id="state" role="status">Getting ready</span></header>
+<main>
+<p id="msg" role="alert" hidden></p>
+<section id="stage" aria-label="Melody">
+<div><canvas id="curve" tabindex="0" role="img" aria-label="The melody over time, against the swaras"></canvas>
+<div id="track" hidden><input type="range" id="seek" min="0" max="1" step="any" value="0" aria-label="Position"><span id="time">0:00</span></div>
+<ul id="legend"><li><i style="background:var(--steady)"></i>Held note</li><li><i style="background:var(--oscillation)"></i>Oscillation (kampita)</li><li><i style="background:var(--slide)"></i>Slide (jaru)</li><li><i style="background:var(--turn);height:2px"></i>Other movement</li></ul></div>
+<div id="side"><svg id="wheel" viewBox="-150 -150 300 300" role="img" aria-label="Time spent on each swara"></svg><p class="note">Longer wedges are swaras held for longer, counting held notes only.</p></div>
+</section>
+<div class="rows">
+<section id="sa" aria-labelledby="sah"><h2 id="sah">Sa</h2>
+<div id="sahz">Not found yet</div><p id="sahow">Sa is suggested after a few seconds of music.</p>
+<div class="acts" id="guesses" role="group" aria-label="Likely Sa"></div>
+<div class="acts" id="nudge"><button id="hearsa" style="width:auto;padding:8px 14px;font-size:16px" disabled>Hear Sa</button><button id="down" aria-label="Lower Sa by 10 cents" disabled>−</button><button id="up" aria-label="Raise Sa by 10 cents" disabled>+</button><select id="pitch" aria-label="Choose Sa"></select><button id="hum" style="width:auto;padding:8px 14px;font-size:16px" disabled>Hum Sa</button></div>
+<p class="note">Listen for Sa against the drone. If it is wrong, every swara name is wrong too, so correct it here first.</p></section>
+<fieldset class="pick"><legend>What is playing</legend>
+<label><input type="radio" name="what" value="careful" checked><span>Singing with accompaniment<small>Follows the voice past violin, mridangam and tanpura. Slower.</small></span></label>
+<label><input type="radio" name="what" value="quick"><span>One voice or instrument<small>For practice, or a solo veena, violin or flute.</small></span></label></fieldset>
+</div>
+<div class="rows" id="after" hidden>
+<section><h2>Movements heard</h2><p class="note" id="none" hidden>No clear oscillations or slides yet.</p><ul id="moves"></ul><button id="more" hidden></button></section>
+<section id="mixer"><h2>Play back</h2><div class="acts" role="group" aria-label="What to play"><button id="mrec" aria-pressed="true">Recording</button><button id="mline" aria-pressed="false">Melody found</button><button id="msa" aria-pressed="false">Sa drone</button></div><div class="acts"><button id="half" aria-pressed="false">Half speed</button></div>
+<p class="note">Play the melody found on its own, or over the recording, to hear whether it is right.</p></section>
+</div>
+<details><summary>About</summary>
+<p>Raagnostic draws the melody and its gamakas. It does not name the raaga yet.</p>
+<p>Sound is analysed on this device and never leaves it. A recording is kept in memory, up to 10 minutes, until you start again or close the page.</p>
+<p>Some swaras share a pitch: R2 is also G1, G2 is also R3, D2 is also N1, and N2 is also D3. The first name is shown.</p>
+<p><label>Microphone <select id="mic"><option value="">Automatic: avoids Bluetooth</option></select></label></p>
+<p class="note">Made by Srini Venkatramanan. Melody of accompanied singing: FTA-Net trained on Carnatic music by Plaja-Roglans and others (TISMIR 2023), <a href="https://zenodo.org/records/13981708">weights</a> under CC BY 4.0, converted to half precision. Solo melody: SwiftF0 by Lars Nieradzik, MIT licence. Models run on ONNX Runtime by Microsoft, MIT licence. Typeface: Familjen Grotesk, SIL Open Font License 1.1.</p></details>
+</main>
+<div id="bar"><div><button id="play" class="main" hidden>Play</button><button id="tab" hidden>Browser tab</button><button id="listen" class="main" disabled>Loading</button><label class="file" id="openl">Open file<input type="file" id="open" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.flac,.opus" disabled></label><button id="demo" disabled>Demo</button><button id="again" hidden>New recording</button><button id="back" hidden>Back</button></div></div>
+<script type="module" src="app.js"></script>
+</body></html>
