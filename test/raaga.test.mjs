@@ -62,3 +62,6 @@ test('songs learned beforehand move a raaga known by scale, and only that one', 
 test('the lessons on file are for raagas known by scale, and name recordings of the archive', () => {
   const { raagas } = JSON.parse(readFileSync(new URL('../data/shivkumar-lessons.json', import.meta.url))); assert.equal(raagas.length, 51); for (const e of raagas) { const r = list[at(e.name)]; assert.ok(r && !r.dataset && !r.rare, e.name); assert.ok(e.songs.length && e.songs.every(s => s.endsWith('.mp3'))); assert.equal(Buffer.from(e.x, 'base64').length, 3720); }
 });
+test('the melody can be cleaned for each Sa before it is judged', () => {
+  const R = load(), c = sing(list[at('Kalyani')]), asked = [], guess = [{ hz, share: .5 }, { hz: hz * 1.5, share: .5 }]; const r = R.judge(c, guess, sa => { asked.push(Math.round(sa)); return c; }); assert.deepEqual(asked, [SA, SA + 702]); assert.equal(r.raagas[0].raaga.name, R.judge(c, guess).raagas[0].raaga.name);
+});
