@@ -8,10 +8,18 @@
   "close": {
    "name": "Karnatik, close raagas",
    "link": "https://karnatik.com/close.shtml"
+  },
+  "vedavalli": {
+   "name": "R. Vedavalli, Gamakas, lecture at the Music Academy, Madras, 2002",
+   "link": "https://musicacademymadras.in/catalogue/files/jindex/74-76_2003-2005-15-17.pdf"
   }
  },
  "raagas": {
   "Mayamalavagaula": [
+   {
+    "source": "vedavalli",
+    "text": "G3 can be held bold and flat, which Nadanamakriya does not do."
+   },
    {
     "source": "theory",
     "page": 7,
@@ -34,12 +42,20 @@
   ],
   "Kalyani": [
    {
+    "source": "vedavalli",
+    "text": "G3 is usually shaken, never held flat, and the R2 beside it is flat. A shaken G3 alone can show the raaga, before M2 is reached. A flat G3 brings in Sankarabharanam."
+   },
+   {
     "source": "theory",
     "page": 10,
     "text": "Says that every swara brings out the raaga and takes gamakas."
    }
   ],
   "Sankarabharanam": [
+   {
+    "source": "vedavalli",
+    "text": "The other way round from Kalyani: R2 is shaken and G3 is flat, as at the start of Enduku Peddala. In S R G M M the shaken M1 stays close to G3, and on the way up it moves closer to P."
+   },
    {
     "source": "theory",
     "page": 11,
@@ -121,6 +137,10 @@
   ],
   "Bhairavi": [
    {
+    "source": "vedavalli",
+    "text": "In R G M P, M1 is sung with some emphasis. A flat M1 brings in Kharaharapriya."
+   },
+   {
     "source": "close",
     "text": "P M P M P and P G R S belong to Manji, which has the same swaras, and not to Bhairavi."
    }
@@ -138,6 +158,10 @@
    }
   ],
   "Arabhi": [
+   {
+    "source": "vedavalli",
+    "text": "G3 is hardly a swara of its own: it is sung close to M1."
+   },
    {
     "source": "close",
     "text": "Often sings N3 on the way down, as in S N D P, which Sama never does. It has no G3 going up."
@@ -157,11 +181,19 @@
   ],
   "Sri": [
    {
+    "source": "vedavalli",
+    "text": "R2 is held flat, which lets G2 follow. That of Madhyamavati is usually shaken."
+   },
+   {
     "source": "close",
     "text": "Has G2, and D2 in the phrase S N P D N P M. Its R2 is usually still, where that of Madhyamavati is shaken."
    }
   ],
   "Madhyamavati": [
+   {
+    "source": "vedavalli",
+    "text": "R2 is usually shaken, where that of Sri is held flat."
+   },
    {
     "source": "close",
     "text": "Its R2 is shaken, where that of Sri is usually still. It has neither G2 nor D2."
@@ -177,6 +209,66 @@
    {
     "source": "close",
     "text": "Has R1 both ways, which Valaji lacks."
+   }
+  ],
+  "Todi": [
+   {
+    "source": "vedavalli",
+    "text": "Lives in its gamakas. The same swaras sung plain sound like Sindhubhairavi. G2 changes with the phrase."
+   }
+  ],
+  "Sindhubhairavi": [
+   {
+    "source": "vedavalli",
+    "text": "Todi's swaras sung plain, without gamakas, sound like Sindhubhairavi."
+   }
+  ],
+  "Nadanamakriya": [
+   {
+    "source": "vedavalli",
+    "text": "Almost like Mayamalavagaula, but without its flat, held G3."
+   }
+  ],
+  "Gaula": [
+   {
+    "source": "vedavalli",
+    "text": "In P M G M R, R1 is almost a single still pitch, very close to S."
+   }
+  ],
+  "Kharaharapriya": [
+   {
+    "source": "vedavalli",
+    "text": "R G M P is sung on flat swaras, where Bhairavi puts some emphasis on M1."
+   }
+  ],
+  "Harikambhoji": [
+   {
+    "source": "vedavalli",
+    "text": "D2 has to stay flat. Raised, it pulls N2 up and the raaga is lost."
+   }
+  ],
+  "Ritigaula": [
+   {
+    "source": "vedavalli",
+    "text": "Shares S to P with Anandabhairavi. The shake of G2, and how fast it is, tells them apart. In the middle octave it has M N N S and not P N N S."
+   }
+  ],
+  "Anandabhairavi": [
+   {
+    "source": "vedavalli",
+    "text": "Shares S to P with Ritigaula. The shake of G2, and how fast it is, tells them apart. It does not go below the lower N2."
+   }
+  ],
+  "Surati": [
+   {
+    "source": "vedavalli",
+    "text": "G3 has hardly a place of its own. Coming down it sounds like M R, with G3 only touched."
+   }
+  ],
+  "Kurinji": [
+   {
+    "source": "vedavalli",
+    "text": "Does not go below the lower N3."
    }
   ]
  }

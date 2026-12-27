@@ -63,7 +63,7 @@ export function lookingUp({ $, pause, free, sing: use }) {
         const about = `${percent(s.time)} of the singing, ${manner(s)}` + (share > .35 && s.rate ? `. The shake goes from about ${Math.abs(s.low)} cents ${s.low < 0 ? 'below' : 'above'} to ${Math.abs(s.high)} ${s.high < 0 ? 'below' : 'above'}, ${s.rate} times a second` : '') + '.'; row.append(b, bar, make('p', about)); add2(row);
       }
       const outside = Object.entries(m.outside || {}).sort((a, b) => b[1] - a[1]); if (outside.length) s2.append(make('p', `Also heard held, though not in Karnatik’s scale: ${outside.map(([k, v]) => `${k} (${v < .02 ? 'about 1' : Math.round(100 * v)}% of the singing)`).join(', ')}. It may be a visiting swara (anya swara), or the edge of a gamaka.`, 'note'));
-      if (['Kalyani', 'Sankarabharanam'].includes(r.name)) s2.append(make('p', 'Not settled: a lecture by R. Vedavalli is reported to say that G3 is shaken in Kalyani and held flat in Sankarabharanam, while these recordings show it shaken about as much in both. Trust your ear and your teacher over the bars.', 'note'));
+      if (['Kalyani', 'Sankarabharanam'].includes(r.name)) s2.append(make('p', 'Not settled: R. Vedavalli teaches that G3 is shaken in Kalyani and flat in Sankarabharanam (see below), while these recordings show it shaken about as much in both. The bars add up every phrase, so they can hide how the swara is sung in the phrases that matter. Trust your ear and your teacher over them.', 'note'));
     }
 
     const typical = m?.phrases || [], marked = data.marked[r.name], book = data.book[r.name];
