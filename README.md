@@ -35,6 +35,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | Raaga, for the 70 known by scale | right first 19% of the time (7 of 36), in the top three 33% | 36 recordings of the same kind |
 | Family, Sa given | chakra right first 62% (49 of 79), in the top three 96%; parent melakarta 54% and 86%; raaga 51% and 66% | the same 79 clips |
 | Raaga once the right parent is picked | right first 65% (51 of 79), in the top three 87% | the same 79 clips |
+| **Fresh clips, nothing tuned on them** | raaga right first 38% (23 of 60), in the top three 57%; parent melakarta 53% and 73%; chakra 58% and 85%. The 40 learned: 11 of 28 first. The 70 known by scale: 12 of 32 | 60 other clips from 45 raagas, spread evenly over the raagas, first 90 seconds, Sa not given. The best guide to what to expect |
+| Raaga once the right parent is picked, fresh clips | right first 67% (40 of 60), in the top three 82% | the same 60 clips |
 | Those 70 after one or two lessons | right first 8 of 17, before 6 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these |
 | Written swaras right and in order | 59% (tuned on: 59%) | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) against their printed notation, with Sa, raaga and beats given. The settings were tuned on 16 recordings of 4 others. Without the raaga or the beats, 53% over all 28 |
 
