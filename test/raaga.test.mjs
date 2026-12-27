@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe } from '../lib/raaga.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, relatives, moments } from '../lib/raaga.js';
 const list = JSON.parse(readFileSync(new URL('../lib/raagas.json', import.meta.url))), file = readFileSync(new URL('../models/raaga.bin', import.meta.url)), load = () => new Raagas(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), list);
 const AT = { S: 0, R1: 1, R2: 2, G1: 2, R3: 3, G2: 3, G3: 4, M1: 5, M2: 6, P: 7, D1: 8, D2: 9, N1: 9, D3: 10, N2: 10, N3: 11 }, SA = 1500;
 function sing(raaga, rounds = 4) {   // up and down the scale, 0.4 s a note with short slides
@@ -21,4 +21,14 @@ test('a sung scale is matched, and Sa is found with it', () => {
 test('a named recording teaches a raaga, also one that is not in the list, and can be forgotten', () => {
   const R = load(), odd = { up: 'S R1 G3 M2 D2 S', down: 'S D2 M2 G3 R1 S' }, c = sing(odd), guess = [{ hz, share: 1 }], first = R.judge(c, guess).raagas[0].raaga.name;
   R.teach([{ name: 'My raaga', x: describe(c, SA) }]); const top = R.judge(c, guess).raagas[0].raaga; assert.equal(top.name, 'My raaga'); assert.equal(top.taught, 1); R.teach([]); assert.equal(R.judge(c, guess).raagas[0].raaga.name, first); assert.equal(R.raagas.length, 110);
+});
+test('neighbours are told apart by their swaras', () => {
+  const of = name => ({ raaga: list.find(r => r.name === name), share: .1 }), [abheri] = relatives([of('Suddha Dhanyasi'), of('Kalyani'), of('Abheri')]); assert.equal(abheri.raaga.name, 'Abheri'); assert.deepEqual(abheri.more.map(m => [m.name, m.way]), [['R2', 'only going down'], ['D2', 'only going down']]); assert.equal(abheri.less.length, 0);
+});
+test('a short touch of a swara is found where it is', () => {
+  const c = Float64Array.from({ length: 1000 }, (_, i) => SA + (i >= 400 && i < 412 ? 900 : i < 500 ? 700 : -1200)); const m = moments(c, SA, 9); assert.deepEqual(m, { total: 1, best: [4] }); assert.equal(moments(c, SA, 2).total, 0); assert.equal(moments(new Float64Array(50).fill(NaN), SA, 0).total, 0);
+});
+test('the scale by itself favours the raaga that has the swaras sung', () => {
+  const R = load(), at = n => list.findIndex(r => r.name === n), full = R.fits(describe(sing(list[at('Abheri')]), SA)), part = R.fits(describe(sing(list[at('Suddha Dhanyasi')]), SA));
+  assert.ok(full[at('Abheri')] > full[at('Suddha Dhanyasi')]); assert.ok(part[at('Suddha Dhanyasi')] > part[at('Abheri')]);
 });

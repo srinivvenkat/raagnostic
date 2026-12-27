@@ -21,7 +21,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-vis
 #answer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 48px;padding:6px 0 20px}#verdict{margin:0;color:var(--soft)}#raaga{font-size:clamp(34px,6vw,64px);line-height:1.02;letter-spacing:-.02em;margin:2px 0 10px;overflow-wrap:anywhere}#raaga.unsure{font-size:clamp(26px,4vw,38px);line-height:1.1}
 #scale{margin:0 0 6px;font-variant-numeric:tabular-nums}#scale span{display:block}#links{margin:0;gap:4px 18px}#links a{color:inherit;padding:8px 0}
 #rivals{list-style:none;margin:0;padding:0}#rivals li{display:grid;grid-template-columns:minmax(0,1fr) 34% 44px;gap:12px;align-items:center;min-height:36px}#rivals i{display:block;height:8px;border-radius:4px;background:var(--steady)}#rivals span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
-#fix,#teach{margin-top:10px}#teach label{font-weight:500}#teach input{font:inherit;color:inherit;background:var(--bg);min-height:44px;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;flex:1 1 160px}#teach input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#near{grid-column:1/-1;order:3}#near h3{margin:4px 0 6px;font-size:17px}#kin{list-style:none;margin:0;padding:0}#kin li{padding:8px 0;border-top:1px solid var(--line)}#missing:empty{display:none}#missing{margin:0 0 8px;font-weight:500}#kin p{margin:0 0 4px}#fix,#teach{margin-top:10px}#teach label{font-weight:500}#teach input{font:inherit;color:inherit;background:var(--bg);min-height:44px;border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;flex:1 1 160px}#teach input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 28px;align-items:start}
 #curve{display:block;width:100%;height:clamp(300px,52vh,520px);touch-action:pan-y;cursor:grab;border-block:1.5px solid var(--line)}
 #legend{display:flex;flex-wrap:wrap;gap:2px 18px;margin:8px 0 0;padding:0;list-style:none;color:var(--soft);font-size:14px}#legend i{display:inline-block;width:20px;height:4px;border-radius:2px;margin-right:7px;vertical-align:3px}
@@ -47,6 +47,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <p id="msg" role="alert" hidden></p>
 <section id="answer" aria-labelledby="raaga" hidden>
 <div><p id="verdict" role="status"></p><h2 id="raaga"></h2><p id="scale"></p><p class="acts" id="links"></p></div>
+<div id="near" hidden><h3>What sets it apart</h3><p id="missing"></p><ul id="kin"></ul></div>
 <div><ol id="rivals" aria-label="Closest raagas"></ol><p class="note" id="byscale"></p>
 <div class="acts" id="fix"><button id="wrong">Name it yourself</button></div>
 <form id="teach" hidden><label for="teachname">This recording is in</label><div class="acts"><input id="teachname" list="names" autocomplete="off" maxlength="60" placeholder="Raaga"><datalist id="names"></datalist><button id="teachsave">Save</button><button id="teachno" type="button">Cancel</button></div><p class="note">Raagnostic learns from it on this device. Check Sa first, because it learns the swaras from there.</p></form><p class="note" id="taught" role="status"></p></div>

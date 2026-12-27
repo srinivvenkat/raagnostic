@@ -16,7 +16,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 
 - **Melody.** For singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
 - **Sa.** Pitches that keep sounding (the drone) and the notes held steady are scored together. The three best candidates are offered. Sa can be changed, nudged by 10 cents, or hummed.
-- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
+- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
+- **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
 - **Movements.** A held note stays within 30 cents for at least 80 ms. An oscillation has at least four turning points of similar height. A slide goes one way. Nothing is rounded to the nearest swara.
 
@@ -28,13 +29,15 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | First suggestion for Sa right | 77% after 1 minute, 86% after 2 | 57 clips from 19 Saraga concerts. The balance of the score was tuned on some of them |
 | Sa among the three suggestions | 95% | the same clips |
 
-| Raaga, for the 40 learned | right first 72% of the time (31 of 43), in the top three 84% | 43 clips of concerts and albums, first 90 seconds, Sa not given. Used only for testing, and to set how certain the page sounds |
-| Raaga, for the 70 known by scale | right first 11% of the time (4 of 36), in the top three 17% | 36 recordings of the same kind |
+| Raaga, for the 40 learned | right first 67% of the time (29 of 43), in the top three 81% | 43 clips of concerts and albums, first 90 seconds, Sa not given. Used only for testing, and to set how certain the page sounds |
+| Raaga, for the 70 known by scale | right first 14% of the time (5 of 36), in the top three 25% | 36 recordings of the same kind |
 | Those 70 after one or two lessons | right first 7 of 17, before 4 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these |
 
-When the page gives one plain answer it was right 3 times out of 4, but that is too few to go by.
+The certainty on the page is rough: real clips it was surest of were right only about half the time.
 
 The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devagandhari, Dhanyasi, Gaula, Harikambhoji, Husseni, Kalyani, Kamas, Kambhoji, Kanada, Kapi, Kedaragaula, Kharaharapriya, Madhyamavati, Mayamalavagaula, Mohanam, Mukhari, Natakurinji, Nattai, Pantuvarali, Purvikalyani, Ritigaula, Sahana, Sama, Sankarabharanam, Saveri, Senchurutti, Shanmukhapriya, Sindhubhairavi, Sri, Sriranjani, Surati, Todi, Varali, Yadukulakambhoji.
+
+On the 40 raagas in turn left out of the training recordings, with Sa given, the right one came first 16% of the time and in the top three 40%, from their scale alone. Before the scale was judged by itself this was 9% and 30%.
 
 Labels for held notes, oscillations and slides have been checked on made-up melodies only, not against a musician's markings.
 

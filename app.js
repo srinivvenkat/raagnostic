@@ -1,6 +1,6 @@
 import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
-import { Raagas, describe } from './lib/raaga.js';
+import { Raagas, describe, relatives, moments, roles } from './lib/raaga.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
 const cents = hz => 1200 * Math.log2(hz / BASE), hertz = c => BASE * 2 ** (c / 1200);
@@ -215,7 +215,7 @@ $('more').onclick = () => { every = !every; facts(); };
 
 // ---- the raaga ----
 let raagas = null, answer = null, heardSa = [], lessons = [];
-const ENOUGH = 15, SURE = .6, LESSONS = 'raagnostic-lessons';   // seconds of melody before an answer; share for a plain answer
+const ENOUGH = 15, SURE = .7, LESSONS = 'raagnostic-lessons';   // seconds of melody before an answer; share for a plain answer
 Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json())]).then(([b, list]) => {
   raagas = new Raagas(b, list); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true);
 }).catch(e => { console.error(e); fail('The raaga model could not be loaded, so raagas will not be named. The rest works.'); });
@@ -226,13 +226,24 @@ function judge(force) {   // the raaga and Sa are weighed together, unless Sa wa
   const r = raagas.judge(line.subarray(0, done()), list); answer = r.raagas; if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
 }
 function showAnswer() {
-  $('answer').hidden = !rec && !answer; if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
+  $('answer').hidden = !rec && !answer; showKin(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
   const [a, b] = answer, plain = a.share >= SURE, close = !plain && a.share + b.share >= SURE, early = busy || running; $('fix').hidden = early || !$('teach').hidden;
   $('verdict').textContent = (plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
   const row = (t, up) => { const s = document.createElement('span'); s.textContent = `${up} ${t}`; return s; }; $('scale').replaceChildren(...(a.raaga.up ? [row(a.raaga.up, close ? `${a.raaga.name} up:` : 'Up:'), row(a.raaga.down, close ? `${a.raaga.name} down:` : 'Down:')] : []), ...(close && b.raaga.up ? [row(b.raaga.up, `${b.raaga.name} up:`), row(b.raaga.down, `${b.raaga.name} down:`)] : []));
   $('links').replaceChildren(...(close ? [a, b] : [a]).filter(q => q.raaga.surabhi).map(q => { const l = document.createElement('a'); l.href = `https://www.ragasurabhi.com/carnatic-music/raga/raga--${q.raaga.surabhi}.html`; l.target = '_blank'; l.rel = 'noopener'; l.textContent = `Compare with ${q.raaga.name} on Raga Surabhi`; return l; }));
   $('rivals').replaceChildren(...answer.slice(0, 4).map(q => { const li = document.createElement('li'), t = document.createElement('span'), w = document.createElement('div'), i = document.createElement('i'), p = document.createElement('span'); t.textContent = q.raaga.name + (q.raaga.known || q.raaga.taught ? '' : ' (by scale)'); i.style.width = `${Math.max(2, 100 * q.share)}%`; w.append(i); p.textContent = `${Math.round(100 * q.share)}%`; li.append(t, w, p); return li; }));
   const also = answer.filter(q => !q.raaga.known && !q.raaga.taught && !answer.slice(0, 4).includes(q)).slice(0, 3); $('byscale').textContent = plain ? '' : `Raagas it knows only by scale that also fit: ${also.map(q => q.raaga.name).join(', ')}.`;
+}
+function showKin() {   // neighbours of the first raaga, the swaras that decide, and where to hear them
+  const list = answer && !busy && !running && sa ? relatives(answer) : []; $('near').hidden = !list.length; $('missing').textContent = ''; if (!list.length) return $('kin').replaceChildren();
+  const top = answer[0].raaga.name, heard = line.subarray(0, done()), and = a => a.map(m => m.way && m.way !== 'up and down' ? `${m.name} ${m.way}` : m.name).join(' and ');
+  const never = roles(answer[0].raaga).map((r, k) => r === 0 && !moments(heard, cents(sa), k).total ? SWARAS[k] : '').filter(Boolean); if (never.length) $('missing').textContent = `${top} uses ${never.join(' and ')}, which was not heard here. That speaks against it.`;
+  $('kin').replaceChildren(...list.map(r => {
+    const li = document.createElement('li'), p = document.createElement('p'), acts = document.createElement('div'); acts.className = 'acts'; const said = [r.more.length && `also uses ${and(r.more)}`, r.less.length && `does not use ${r.less.map(m => m.name).join(' or ')}`, r.other.length && `uses ${r.other.map(m => `${m.name} ${m.way === 'up and down' ? 'both up and down' : m.way}`).join(' and ')}`].filter(Boolean);
+    p.textContent = said.length ? `${r.raaga.name} ${said.length > 2 ? said.slice(0, -1).join(', ') + ', and ' + said.at(-1) : said.join(' and ')}.` : `${r.raaga.name} has the same scale. Only its phrases tell it from ${top}.`; li.append(p);
+    for (const m of [...r.more, ...r.less]) { const at = moments(heard, cents(sa), m.swara); if (!at.total) { const s = document.createElement('span'); s.className = 'note'; s.textContent = `${m.name} was not heard.`; acts.append(s); } for (const t of at.best) { const b = document.createElement('button'); b.textContent = `${m.name} at ${clock(t)}`; b.onclick = () => play(Math.max(0, t - .8), t + 1.2); acts.append(b); } }
+    if (acts.childNodes.length) li.append(acts); return li;
+  }));
 }
 const pack = e => { const top = Math.max(...e.x), b = Uint8Array.from(e.x, v => Math.round(255 * v / top)); let s = ''; for (const v of b) s += String.fromCharCode(v); return { name: e.name, seconds: e.seconds, top, x: btoa(s) }; };
 const unpack = e => { const s = atob(e.x); if (s.length !== 3720 || typeof e.name !== 'string' || !(e.top > 0)) throw new Error('not a lesson'); return { name: e.name.slice(0, 60), seconds: +e.seconds || 0, x: Float64Array.from(s, c => c.charCodeAt(0) / 255 * e.top) }; };

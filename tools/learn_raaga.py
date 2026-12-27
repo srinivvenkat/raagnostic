@@ -11,6 +11,10 @@ followed by another 0.3 s later (time-delayed melody surfaces, Gulati et al., IS
 its clips, and clips are compared with it after discounting the ways in which clips of one raaga differ from each other
 (linear discriminant analysis). A raaga without recordings gets the average predicted from its scale, by ridge
 regression from the scales and averages of the 40.
+
+An average hides short notes, which are often all that tells a raaga from a neighbour with fewer swaras. So each raaga
+is also judged by its scale alone: 65 weights, the same for every raaga, say what to expect of a swara that is used both
+ways, only going up, only going down, or not at all.
 """
 import json
 import pathlib
@@ -19,6 +23,7 @@ from multiprocessing import Pool
 
 import numpy as np
 from scipy.ndimage import gaussian_filter
+from scipy.optimize import minimize
 
 BINS = 60  # steps of 20 cents
 DELAY = 30  # hundredths of a second
@@ -51,13 +56,15 @@ def clips(job):
     tonic = float(path.with_suffix(".tonicFine").read_text().split()[0])
     cents = np.where(hz > 0, 1200 * np.log2(np.maximum(hz, 1) / tonic), np.nan)
     out = []
+    long = []
     for i in range(24):
         n = [15, 30, 60, 120][i % 4] * 100
         start = rng.integers(0, max(1, len(cents) - n))
         part = cents[start : start + n]
         if (~np.isnan(part)).sum() >= 500:
             out.append(describe(part + rng.normal(0, 8)))
-    return np.array(out, "f4")
+            long.append(n >= 6000)
+    return np.array(out, "f4"), np.array(long)
 
 
 def transpose(x, k):
@@ -79,6 +86,52 @@ def scale(raaga):
         out.append(used)
         steps.append(taken.ravel())
     return np.concatenate(out + steps)
+
+
+def roles(raagas):
+    """What each of the 12 swaras does in each raaga: both ways, only up, only down, unused beside a used one, unused."""
+    up, down = np.zeros((2, len(raagas), 12), bool)
+    for i, r in enumerate(raagas):
+        up[i, [SEMITONE[s] for s in r["up"].split()]] = True
+        down[i, [SEMITONE[s] for s in r["down"].split()]] = True
+    used = up | down
+    beside = np.roll(used, 1, 1) | np.roll(used, -1, 1)
+    return np.stack([up & down, up & ~down, down & ~up, ~used & beside, ~used & ~beside], 2).astype("f4")
+
+
+def measure(x):
+    """For each clip and swara: 1, six logarithms (sounding, held, reached and left going up and down) and their squares."""
+    near = lambda a: np.roll(a, 2, -1).reshape(*a.shape[:-1], 12, 5).sum(-1)  # noqa: E731
+    x = np.asarray(x, "f4") ** 2
+    moves = near(near(x[:, 2 * BINS :].reshape(-1, BINS, BINS)).swapaxes(1, 2)).swapaxes(1, 2)
+    rise = (np.arange(12) - np.arange(12)[:, None]) % 12
+    up, down = moves * ((rise >= 1) & (rise <= 5)), moves * (rise >= 7)
+    parts = [near(x[:, :BINS]), near(x[:, BINS : 2 * BINS]), up.sum(1), down.sum(1), up.sum(2), down.sum(2)]
+    z = (np.log(np.stack(parts, 2) + 0.004) + 3.5) / 1.5
+    return np.concatenate([np.ones_like(z[..., :1]), z, z**2], 2)
+
+
+def judge(x, y, raagas):
+    """The 65 weights with which the scale of the right raaga scores above the other scales."""
+    role = roles(raagas)
+    found = np.einsum("nkb,rks->nrsb", measure(x), role, optimize=True).reshape(len(x), len(role), -1)
+    size = found.std((0, 1)) + 1e-3
+    found = ((found - found.mean((0, 1))) / size).astype("f4")
+    right = np.arange(len(x)), y
+    twin = (role[:, None] == role[None]).all((2, 3))[y]  # raagas with the same scale are no mistake
+    twin[right] = False
+
+    def loss(w):
+        s = np.where(twin, -1e4, found @ w.astype("f4"))
+        top = s.max(1, keepdims=True)
+        share = np.exp(s - top)
+        total = share.sum(1, keepdims=True)
+        share /= total
+        miss = -(s[right] - top[:, 0] - np.log(total[:, 0])).mean() + 0.0015 * w @ w
+        share[right] -= 1
+        return float(miss), (np.einsum("nrd,nr->d", found, share) / len(x) + 0.003 * w).astype(float)
+
+    return minimize(loss, np.zeros(found.shape[2]), jac=True, method="L-BFGS-B", options={"maxiter": 60}).x / size
 
 
 def whole(a):
@@ -114,10 +167,13 @@ if __name__ == "__main__":
     with Pool() as pool:
         found = pool.map(clips, enumerate(paths), chunksize=4)
     raaga = [place[names[next(p for p in path.parts if p in names)]] for path in paths]
-    model = learn(np.concatenate(found), np.repeat(raaga, [len(f) for f in found]), raagas)
+    x, long = (np.concatenate(a) for a in zip(*found))
+    y = np.repeat(raaga, [len(f[1]) for f in found])
+    model = learn(x, y, raagas)
+    fit = judge(x[long][::3], y[long][::3], raagas)
     ways, ways_by = whole(model["ways"])
     means, means_by = whole(model["means"])
-    head = json.dumps(dict(noise=float(model["noise"]), kept=KEPT, means=len(means))).encode()
+    head = json.dumps(dict(noise=float(model["noise"]), kept=KEPT, means=len(means), fit=[round(float(w), 4) for w in fit])).encode()
     head += b" " * (-len(head) % 4)
     with open(target, "wb") as f:
         f.write(np.uint32(len(head)).tobytes() + head)
