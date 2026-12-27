@@ -1,5 +1,5 @@
 // The written notation on the page: phrases, or cycles of a tala once the beat has been tapped.
-import { write, free, unitOf, laid, letters, asText, swarasOf, TALAS } from './lib/notation.js';
+import { write, free, unitOf, laid, letters, asText, swarasOf, outside, HELD, TALAS } from './lib/notation.js';
 import { habits, octave, KEYS, HOPS, EDGE } from './lib/reader.js';
 
 const $ = id => document.getElementById(id), STEP = .01, LATEST = 4, PIECE = 3000, AGAIN = 100;   // PIECE: frames read at a time; AGAIN: steps read once more as a recording grows
@@ -27,18 +27,18 @@ function reading() {
 
 // page: { get(): { line, n, sa, parts, raagas, answer, sure, running, busy, job, playing }, play(from, to), now(): seconds, pause() }
 export function notation(page) {
-  let phrases = [], shown = [], lit = null, taps = [], tapping = false, job = -1, raaga = null, key = '', heard = null;   // heard: { of, p, have, up }: what the network said about the first `have` steps
+  let phrases = [], shown = [], lit = null, taps = [], tapping = false, job = -1, raaga = null, key = '', heard = null, strange = [];   // heard: { of, p, have, up }: what the network said about the first `have` steps
   const net = reading();
   $('tala').append(new Option('No tala: phrases', ''), ...Object.entries(TALAS).map(([k, t]) => new Option(t.name, k)));
   for (const s of document.querySelectorAll('[data-sign]')) s.prepend(sign(s.dataset.sign));
 
   function choices(p) {
-    const auto = p.sure ? p.answer : null, pick = $('inraaga').value, names = (p.raagas || []).filter(r => r.up).map(r => r.name).sort();
-    const first = `Automatic: ${auto?.up ? auto.name : 'all twelve swaras'}`; if (names.length + 2 !== $('inraaga').length) { $('inraaga').replaceChildren(new Option(first, ''), new Option('All twelve swaras', '*'), ...names.map(n => new Option(n))); $('inraaga').value = pick; }
+    const auto = p.answer, pick = $('inraaga').value, names = (p.raagas || []).filter(r => r.up).map(r => r.name).sort();
+    const first = `Automatic: ${auto?.up ? auto.name + (p.sure ? '' : ', the closest') : 'all twelve swaras'}`; if (names.length + 2 !== $('inraaga').length) { $('inraaga').replaceChildren(new Option(first, ''), new Option('All twelve swaras', '*'), ...names.map(n => new Option(n))); $('inraaga').value = pick; }
     $('inraaga').options[0].textContent = first; return pick === '*' ? null : pick ? p.raagas.find(r => r.name === pick) : auto?.up ? auto : null;
   }
   function noteNode(note, len, on) {   // one note, or what is left of it in the next beat
-    const e = make('span', 'nt'); e.dataset.a = note?.a ?? ''; e.dataset.b = note?.b ?? '';
+    const e = make('span', 'nt'); e.dataset.a = note?.a ?? ''; e.dataset.b = note?.b ?? ''; const odd = note && strange.find(s => s.held.some(h => Math.min(h.b, note.b) - Math.max(h.a, note.a) > (h.b - h.a) / 2)); if (odd) { e.classList.add('odd'); e.title = `Held on ${odd.name}, which ${raaga.name} does not have`; }
     for (const l of letters(note, len, on, !raaga)) { const s = make('span', 'lt' + (l.half ? ' half' : '') + (l.octave > 0 ? ' above' : l.octave < 0 ? ' below' : ''), l.text); if (l.number) s.append(make('sub', '', l.number)); if (l.sign) { s.prepend(sign(l.sign)); s.title = SPOKEN[l.sign]; } e.append(s); }
     return e;
   }
@@ -61,17 +61,28 @@ export function notation(page) {
     }
     return out;
   }
+  function remark(p) {   // which raaga's swaras these are when that is a guess, and what is held outside them
+    const guess = !$('inraaga').value && raaga && !p.sure, box = $('outside'), often = strange.filter(s => s.held.length >= HELD.often), out = [];
+    if (guess) out.push(make('p', 'note', `Written in the swaras of ${raaga.name}, the closest raaga, but it is not certain. You can choose another above, or all twelve swaras.`));
+    for (const s of often) {
+      const acts = make('div', 'acts'); if (!p.running) for (const h of [...s.held].sort((x, y) => y.b - y.a - x.b + x.a).slice(0, 4).sort((x, y) => x.a - y.a)) acts.append(playButton(h.a, h.b));
+      out.push(make('p', 'note', `${s.name} is held ${s.held.length} times, and ${raaga.name} does not have it.`), acts);
+    }
+    if (often.length) out.push(make('p', 'note', 'The raaga or Sa may be wrong, or this is an anya swara. Such notes are written as the nearest swara of the raaga and underlined with dots.'));
+    box.replaceChildren(...out); box.hidden = !out.length;
+  }
   function show(more) {
-    shown = rows(); const p = page.get(), live = p.running, some = live ? shown.slice(-LATEST) : shown; lit = null;
+    const p = page.get(); remark(p); shown = rows(); const live = p.running, some = live ? shown.slice(-LATEST) : shown; lit = null;
     $('score').replaceChildren(...some.map(r => r.row)); $('noscore').hidden = some.length > 0; $('noscore').textContent = !p.sa ? 'The notation appears once Sa is found.' : more ? 'Reading the swaras…' : 'No phrases yet.';
     $('copy').disabled = !shown.length || live || !!more; $('scorehow').textContent = live ? 'The latest phrases. All of them appear when you stop.' : taps.length > 2 && $('tala').value ? 'Only the part you tapped is written.' : '';
     const tala = TALAS[$('tala').value]; $('tapper').hidden = !tala || live || p.busy; $('taphow').textContent = tala ? `${tala.name} here has ${tala.parts.reduce((x, y) => x + y)} beats, grouped ${tala.parts.join(' + ')}. Start on the first beat of a cycle, and tap every beat to the end of the passage.` : '';
   }
   function update() {
     const p = page.get(); if (p.job !== job) { job = p.job; taps = []; key = ''; stopTaps(); }
-    raaga = choices(p); const now = [p.n, p.sa, p.running, p.busy, raaga?.name].join(); if (now === key) return; key = now;
+    raaga = choices(p); const now = [p.n, p.sa, p.running, p.busy, raaga?.name, p.sure].join(); if (now === key) return; key = now;
     const m = p.sa && p.n ? listen(p) : 0;
-    phrases = m ? write(p.line, m, p.sa, p.parts.filter(q => q.b <= m), raaga, null, net.broken ? undefined : heard) : []; show(m < p.n && !!p.sa); if (part?.body.isConnected) fill();
+    if (!m && p.running && phrases.length && p.sa) return;   // the raaga or Sa has just changed: what is written stays until it is read anew
+    strange = m ? outside(p.line, m, p.sa, p.parts, raaga) : []; phrases = m ? write(p.line, m, p.sa, p.parts.filter(q => q.b <= m), raaga, null, net.broken ? undefined : heard) : []; show(m < p.n && !!p.sa); if (part?.body.isConnected) fill();
   }
   function listen(p) {   // asks the network for what it has not read yet. Returns how many steps can be written now
     if (net.broken) return p.n; const set = swarasOf(raaga), up = octave(p.line.subarray(0, p.n).map(v => v - p.sa)), of = [p.job, p.sa, raaga?.name, up, p.running || p.busy].join();

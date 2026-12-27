@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { clean, read } from '../lib/notes.js'; import { write, free, laid, asText, beats, swarasOf, TALAS } from '../lib/notation.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { clean, read } from '../lib/notes.js'; import { write, free, laid, asText, beats, swarasOf, outside, TALAS } from '../lib/notation.js';
 import { habits, picture, written, kind, KEYS, LOW } from '../lib/reader.js';
 const line = (...parts) => clean(Float64Array.from(parts.flatMap(([s, f]) => Array.from({ length: Math.round(s * 100) }, (_, i) => typeof f === 'number' ? f : f(i / 100)))));
 const MOHANAM = { up: 'S R2 G3 P D2 S', down: 'S D2 P G3 R2 S' }, get = (c, raaga = MOHANAM) => write(c, c.length, 0, read(c), raaga), names = p => p.flat().map(q => q.k);
@@ -33,3 +33,7 @@ test('a janta pair: the voice drops deep and back, with or without a silence at 
   for (const p of [whole, cut]) { assert.deepEqual(p.map(q => q.k), [4, 4]); assert.equal(p[1].sign, 'sphurita'); }
 });
 test('a held lower swara between two is not a sphurita', () => assert.deepEqual(names(get(line([.3, 400], [.3, 0], [.3, 400]))), [4, 0, 4]));
+test('a swara outside the raaga is never written, and is reported only when held', () => {
+  const c = line([.5, 0], [.1, 100], [.5, 200], [.6, 500], [.5, 700]), odd = outside(c, c.length, 0, read(c), MOHANAM);
+  assert.ok(names(get(c)).every(k => swarasOf(MOHANAM).includes(k))); assert.deepEqual(odd.map(s => [s.name, s.held.length]), [['M1', 1]]); assert.deepEqual(outside(c, c.length, 0, read(c), null), []);
+});
