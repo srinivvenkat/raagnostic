@@ -6,7 +6,7 @@
 "Arabhi": {
 "phrases": ["R2 ^M1 ^P", "P ^D2 ^S", "S vD2 vP", "P vM1 vR2", "M1 vR2 vS", "R2 ^M1 ^P ^D2"],
 "sources": ["https://www.shankarmahadevanacademy.com/raga/arabhi/", "https://en.wikipedia.org/wiki/Arabhi"],
-"note": "G3 is sung close to M1 and N3 close to S, so M G R sounds like M M R, and S N D like S S D."
+"note": "Do not count on hearing G3 or N3 at their own pitch when the melody descends: singers place them high, near the swara above (M1 and S)."
 },
 "Suddha Dhanyasi": {
 "phrases": ["P ^N2 ^S", "S vN2 vP", "N2 vP vM1", "P vM1 vG2", "M1 vG2 vS", "G2 ^M1 ^P", "S ^G2 ^M1"],
