@@ -3,6 +3,7 @@ import { demo } from './lib/demo.js';
 import { Raagas, describe, relatives, moments, roles } from './lib/raaga.js';
 import { notation } from './written.js';
 import { touched, find } from './lib/phrases.js';
+import { families, narrow, chakraOf, chakraSwaras, parentSwaras, CHAKRAS, PARENTS } from './lib/family.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
 const cents = hz => 1200 * Math.log2(hz / BASE), hertz = c => BASE * 2 ** (c / 1200);
@@ -40,7 +41,7 @@ function took(m) {
   if (performance.now() - lastFacts > 900) facts(); dirty = true;
 }
 let lastFacts = 0;
-function clear() { raw = new Float32Array(0); line = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; answer = null; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
+function clear() { raw = new Float32Array(0); line = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; whole = answer = null; pick = {}; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
 const careful = () => document.querySelector('[name=what]:checked').value === 'careful';
 async function startJob(rate) { busy = true; clear(); await new Promise(r => { waiting = r; worker.postMessage({ type: 'start', rate, careful: careful() }); }); }
 
@@ -218,7 +219,8 @@ const score = notation({ play, pause, now: () => audio.currentTime, get: () => (
 $('more').onclick = () => { every = !every; facts(); };
 
 // ---- the raaga ----
-let raagas = null, answer = null, heardSa = [], lessons = [];
+let raagas = null, whole = null, answer = null, pick = {},   // whole: all raagas; answer: those of the family picked
+   heardSa = [], lessons = [];
 const ENOUGH = 15, SURE = .7, LESSONS = 'raagnostic-lessons';   // seconds of melody before an answer; share for a plain answer
 Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json())]).then(([b, list]) => {
   raagas = new Raagas(b, list); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true);
@@ -226,17 +228,23 @@ Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/ra
 const sung = () => { let k = 0; for (let i = 0; i < done(); i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => careful() ? Math.min(sure, n) : n;
 function judge(force) {   // the raaga and Sa are weighed together, unless Sa was set by hand
   const list = chosen && sa ? [{ hz: sa, share: 1 }] : heardSa; if (!raagas || !list.length) { if (!chosen) { guesses = heardSa; sa = guesses[0]?.hz || null; } return showAnswer(); }
-  if (sung() < ENOUGH) { answer = null; if (!chosen) { guesses = heardSa; sa = guesses[0].hz; } return showAnswer(); }
-  const r = raagas.judge(line.subarray(0, done()), list); answer = r.raagas; if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
+  if (sung() < ENOUGH) { whole = answer = null; if (!chosen) { guesses = heardSa; sa = guesses[0].hz; } return showAnswer(); }
+  const r = raagas.judge(line.subarray(0, done()), list); whole = r.raagas; answer = narrow(whole, pick); if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
 }
 function showAnswer() {
-  $('answer').hidden = !rec && !answer; showKin(); showPhrases(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
-  const [a, b] = answer, plain = a.share >= SURE, close = !plain && a.share + b.share >= SURE, early = busy || running; $('fix').hidden = early || !$('teach').hidden;
-  $('verdict').textContent = (plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
+  $('answer').hidden = !rec && !answer; showFamily(); showKin(); showPhrases(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
+  const [a, b] = answer, family = pick.mela ? PARENTS[pick.mela - 1] : pick.chakra ? `${CHAKRAS[pick.chakra - 1]} chakra` : '', plain = !family && a.share >= SURE, close = !family && !plain && a.share + b.share >= SURE, early = busy || running; $('fix').hidden = early || !$('teach').hidden;
+  $('verdict').textContent = (family ? `Within ${family}, the closest is` : plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
   const row = (t, up) => { const s = document.createElement('span'); s.textContent = `${up} ${t}`; return s; }; $('scale').replaceChildren(...(a.raaga.up ? [row(a.raaga.up, close ? `${a.raaga.name} up:` : 'Up:'), row(a.raaga.down, close ? `${a.raaga.name} down:` : 'Down:')] : []), ...(close && b.raaga.up ? [row(b.raaga.up, `${b.raaga.name} up:`), row(b.raaga.down, `${b.raaga.name} down:`)] : []));
   $('links').replaceChildren(...(close ? [a, b] : [a]).filter(q => q.raaga.surabhi).map(q => { const l = document.createElement('a'); l.href = `https://www.ragasurabhi.com/carnatic-music/raga/raga--${q.raaga.surabhi}.html`; l.target = '_blank'; l.rel = 'noopener'; l.textContent = `Compare with ${q.raaga.name} on Raga Surabhi`; return l; }));
   $('rivals').replaceChildren(...answer.slice(0, 4).map(q => { const li = document.createElement('li'), t = document.createElement('span'), w = document.createElement('div'), i = document.createElement('i'), p = document.createElement('span'); t.textContent = q.raaga.name + (q.raaga.known || q.raaga.taught ? '' : ' (by scale)'); i.style.width = `${Math.max(2, 100 * q.share)}%`; w.append(i); p.textContent = `${Math.round(100 * q.share)}%`; li.append(t, w, p); return li; }));
   const also = answer.filter(q => !q.raaga.known && !q.raaga.taught && !answer.slice(0, 4).includes(q)).slice(0, 3); $('byscale').textContent = plain ? '' : `Raagas it knows only by scale that also fit: ${also.map(q => q.raaga.name).join(', ')}.`;
+}
+function showFamily() {   // the chakra, then the parent raaga; picking one keeps only its raagas
+  $('family').hidden = !whole || busy || !!running; if ($('family').hidden) return; const { chakras, parents } = families(whole, pick);
+  const row = (id, list, now, name, swaras, choose) => $(id).replaceChildren(...list.slice(0, 3).concat(list.slice(3).filter(f => f.id === now)).map(f => { const b = document.createElement('button'), s = document.createElement('small'); b.textContent = name(f.id); s.textContent = `${swaras(f.id).join(' ')}, ${Math.round(100 * f.share)}%`; b.append(s); b.ariaPressed = f.id === now; b.onclick = () => { choose(f.id === now ? 0 : f.id); answer = narrow(whole, pick); showAnswer(); facts(); $(id).children[[...$(id).children].findIndex(x => x.dataset.id === String(f.id))]?.focus(); }; b.dataset.id = f.id; return b; }));
+  row('chakras', chakras, pick.chakra, c => `${CHAKRAS[c - 1]} (${c})`, chakraSwaras, c => { pick = { chakra: c }; }); row('parents', parents, pick.mela, m => `${PARENTS[m - 1]} (${m})`, parentSwaras, m => { pick = { chakra: m ? chakraOf(m) : pick.chakra, mela: m }; });
+  $('familynote').textContent = pick.chakra || pick.mela ? 'Only raagas of the family picked are shown. Press it again to see all.' : 'The family is easier to tell than the raaga. Pick one you are sure of, and only its raagas are compared.';
 }
 function showKin() {   // neighbours of the first raaga, the swaras that decide, and where to hear them
   const list = answer && !busy && !running && sa ? relatives(answer) : []; $('near').hidden = !list.length; $('missing').textContent = ''; if (!list.length) return $('kin').replaceChildren();
