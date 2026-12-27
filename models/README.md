@@ -7,4 +7,4 @@
 
 The weights `HELD` in `lib/sa.js` were learned from the Carnatic part of the [Indian Art Music Raga Recognition Dataset](https://zenodo.org/records/7278506) (CC BY 4.0) by `tools/learn_sa.py`.
 
-`raaga.bin` was learned from the pitch lines and tonics of the same dataset (S. Gulati, J. Serrà, K. K. Ganguli, S. Şentürk and X. Serra, "Time-Delayed Melody Surfaces for Rāga Recognition", ISMIR 2016; CC BY 4.0) by `tools/learn_raaga.py`. It holds averages for 40 raagas, and predictions for 70 more from the scales in `lib/raagas.json`, which follow [Karnatik](https://www.karnatik.com/ragas.shtml). No recordings from other sources were used to learn it.
+`raaga.bin` was learned from the pitch lines and tonics of the same dataset (S. Gulati, J. Serrà, K. K. Ganguli, S. Şentürk and X. Serra, "Time-Delayed Melody Surfaces for Rāga Recognition", ISMIR 2016; CC BY 4.0) by `tools/learn_raaga.py`. It holds averages and sung phrases for 40 raagas, and predictions for 70 more from the scales in `lib/raagas.json`, which follow [Karnatik](https://www.karnatik.com/ragas.shtml). No recordings from other sources were used to learn it.

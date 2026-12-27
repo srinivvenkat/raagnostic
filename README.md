@@ -16,9 +16,9 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 
 - **Melody.** For singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
 - **Sa.** Pitches that keep sounding (the drone) and the notes held steady are scored together. The three best candidates are offered. Sa can be changed, nudged by 10 cents, or hummed.
-- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
+- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Every four swaras touched in a row are compared with how the 40 raagas are sung, and for the other 70 with what their scale leads one to expect. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
 - **Narrowing down.** The shares of the raagas are added up by chakra (Ri, Ga, Ma) and by parent melakarta (Dha, Ni). Picking a family you are sure of leaves only its raagas to compare.
-- **Typical phrases.** Where phrases of the raaga are on file, the page plays them where it heard them, and lists those marked by musicians in Saraga.
+- **Typical phrases.** Where phrases of the raaga are on file, the page plays them where it heard them, and lists those marked by musicians in Saraga and those Subbarama Dikshitar gives in Sangita Sampradaya Pradarsini (1904).
 - **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
 - **Notation.** The melody is read as the raaga's swaras by finding the cheapest path through them, then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
@@ -31,13 +31,13 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | Melody pitch within 50 cents | 90% of sung frames | 35 test clips of the Saraga Carnatic Melody Synth dataset. They are synthetic, and the network was trained on the same kind, so expect less on concerts |
 | First suggestion for Sa right | 77% after 1 minute, 86% after 2 | 57 clips from 19 Saraga concerts. The balance of the score was tuned on some of them |
 | Sa among the three suggestions | 95% | the same clips |
-| Raaga, for the 40 learned | right first 67% of the time (29 of 43), in the top three 81% | 43 clips of concerts and albums, first 90 seconds, Sa not given. Used only for testing, and to set how certain the page sounds |
-| Raaga, for the 70 known by scale | right first 19% of the time (7 of 36), in the top three 33% | 36 recordings of the same kind |
-| Family, Sa given | chakra right first 62% (49 of 79), in the top three 96%; parent melakarta 54% and 86%; raaga 51% and 66% | the same 79 clips |
-| Raaga once the right parent is picked | right first 65% (51 of 79), in the top three 87% | the same 79 clips |
-| **Fresh clips, nothing tuned on them** | raaga right first 38% (23 of 60), in the top three 57%; parent melakarta 53% and 73%; chakra 58% and 85%. The 40 learned: 11 of 28 first. The 70 known by scale: 12 of 32 | 60 other clips from 45 raagas, spread evenly over the raagas, first 90 seconds, Sa not given. The best guide to what to expect |
-| Raaga once the right parent is picked, fresh clips | right first 67% (40 of 60), in the top three 82% | the same 60 clips |
-| Those 70 after one or two lessons | right first 8 of 17, before 6 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these |
+| Raaga, for the 40 learned | right first 74% of the time (32 of 43), in the top three 79% | 43 clips of concerts and albums, first 90 seconds, Sa not given. Used only for testing, and to set how certain the page sounds |
+| Raaga, for the 70 known by scale | right first 17% of the time (6 of 36), in the top three 36% | 36 recordings of the same kind |
+| Family, Sa given | chakra right first 68% (54 of 79), in the top three 97%; parent melakarta 63% and 90%; raaga 52% and 68% | the same 79 clips |
+| Raaga once the right parent is picked | right first 66% (52 of 79), in the top three 87% | the same 79 clips |
+| **Fresh clips** | raaga right first 47% (28 of 60), in the top three 62%; parent melakarta 57% and 77%; chakra 53% and 90%. The 40 learned: 16 of 28 first. The 70 known by scale: 12 of 32 | 60 other clips from 45 raagas, spread evenly over the raagas, first 90 seconds, Sa not given. The best guide to what to expect. Before sung phrases were compared: raaga 23 of 60, parent 32, chakra 35. How much those phrases count was chosen on the 79 clips above, not on these |
+| Raaga once the right parent is picked, fresh clips | right first 67% (40 of 60), in the top three 80% | the same 60 clips |
+| Those 70 after one or two lessons | right first 8 of 17, before 6 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these. Measured before sung phrases were compared |
 | Written swaras right and in order | 59% (tuned on: 59%) | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) against their printed notation, with Sa, raaga and beats given. The settings were tuned on 16 recordings of 4 others. Without the raaga or the beats, 53% over all 28 |
 
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
@@ -47,6 +47,8 @@ The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devaga
 On the 40 raagas in turn left out of the training recordings, with Sa given, the right one came first 16% of the time and in the top three 40%, from their scale alone. Before the scale was judged by itself this was 9% and 30%.
 
 The phrases, and Arabhi's G3 and N3 sung close to M1 and S, were chosen while looking at three clips of Abheri and three of Arabhi. With Sa given, Arabhi came 1st, 3rd and 5th, and Abheri 1st, 1st and 4th. Before, the best was 6th. This needs new recordings to be sure of.
+
+Phrases were also tried as printed: twelve raagas of Sangita Sampradaya Pradarsini, with Subbarama Dikshitar's prayogas and sancharis. For the eight of them with recordings, printed phrases found the right one among its relatives in the same family no more often than the plain scale did (53% each), while phrases learned from other recordings did so 94% of the time. Singing hides and adds swaras that print does not show, so the printed ones are only displayed.
 
 The varnams are the [Carnatic Varnam Dataset](https://zenodo.org/records/7726167) (Koduri and others, 2014), used only for testing. Singers also depart from the printed page, so 100% is not possible.
 

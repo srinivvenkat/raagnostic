@@ -257,12 +257,13 @@ function showKin() {   // neighbours of the first raaga, the swaras that decide,
     if (acts.childNodes.length) li.append(acts); return li;
   }));
 }
-let marked = {}; fetch('data/saraga-phrases.json').then(r => r.json()).then(d => { marked = d.phrases; showPhrases(); }).catch(e => console.error(e));
+let marked = {}, printed = {}; fetch('data/pradarsini-phrases.json').then(r => r.json()).then(d => { printed = d.raagas; showPhrases(); }).catch(e => console.error(e));
+fetch('data/saraga-phrases.json').then(r => r.json()).then(d => { marked = d.phrases; showPhrases(); }).catch(e => console.error(e));
 function showPhrases() {   // typical phrases of the first raaga: where they were heard, and what musicians marked
-  const top = answer && !busy && !running && sa ? answer[0].raaga.name : '', known = raagas?.phrases[top]?.phrases || [], more = marked[top] || []; $('typical').hidden = !known.length && !more.length; if ($('typical').hidden) return;
+  const top = answer && !busy && !running && sa ? answer[0].raaga.name : '', known = raagas?.phrases[top]?.phrases || [], more = marked[top] || [], book = printed[top]?.phrases || []; $('typical').hidden = !known.length && !more.length && !book.length; if ($('typical').hidden) return;
   $('typicalname').textContent = `Typical phrases of ${top}`; const t = known.length ? touched(line.subarray(0, done()), cents(sa)) : [], plain = p => p.replace(/[\^v]/g, ''), found = known.map(p => [plain(p), find(t, p)]), heard = found.filter(f => f[1].length), not = found.filter(f => !f[1].length).map(f => f[0]);
   $('phrases').replaceChildren(...heard.map(([p, at]) => { const b = document.createElement('button'); b.textContent = `${p} at ${clock(at[0])}` + (at.length > 1 ? `, ${at.length} times` : ''); let k = 0; b.onclick = () => { const a = at[k++ % at.length]; play(Math.max(0, a - .4), a + 2); }; return b; }));
-  $('marked').textContent = [not.length && `Not found: ${not.join(', ')}. Gamakas can hide a phrase.`, more.length && `Marked by musicians in Saraga: ${more.map(p => p.replaceAll(' ', '\u00a0')).join(', ')}.`].filter(Boolean).join(' ');
+  $('marked').textContent = [not.length && `Not found: ${not.join(', ')}. Gamakas can hide a phrase.`, more.length && `Marked by musicians in Saraga: ${more.map(p => p.replaceAll(' ', '\u00a0')).join(', ')}.`, book.length && `In Subbarama Dikshitar's Sangita Sampradaya Pradarsini, 1904: ${book.map(p => p.replaceAll(' ', '\u00a0')).join(', ')}.`].filter(Boolean).join(' ');
 }
 const pack = e => { const top = Math.max(...e.x), b = Uint8Array.from(e.x, v => Math.round(255 * v / top)); let s = ''; for (const v of b) s += String.fromCharCode(v); return { name: e.name, seconds: e.seconds, top, x: btoa(s) }; };
 const unpack = e => { const s = atob(e.x); if (s.length !== 3720 || typeof e.name !== 'string' || !(e.top > 0)) throw new Error('not a lesson'); return { name: e.name.slice(0, 60), seconds: +e.seconds || 0, x: Float64Array.from(s, c => c.charCodeAt(0) / 255 * e.top) }; };

@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, relatives, moments, roles } from '../lib/raaga.js'; import { touched, find, parse } from '../lib/phrases.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, relatives, moments, roles } from '../lib/raaga.js'; import { touched, find, parse, fours } from '../lib/phrases.js';
 const list = JSON.parse(readFileSync(new URL('../lib/raagas.json', import.meta.url))), file = readFileSync(new URL('../models/raaga.bin', import.meta.url)), load = () => new Raagas(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), list);
 const AT = { S: 0, R1: 1, R2: 2, G1: 2, R3: 3, G2: 3, G3: 4, M1: 5, M2: 6, P: 7, D1: 8, D2: 9, N1: 9, D3: 10, N2: 10, N3: 11 }, SA = 1500;
 function sing(raaga, rounds = 4) {   // up and down the scale, 0.4 s a note with short slides
@@ -37,9 +37,12 @@ test('a phrase is found in any octave, with one swara brushed on the way, but no
   const f = (p, ...n) => find(touched(held(...n), SA), p); assert.deepEqual(f('P ^N2 ^S', 7, 10, 12), [0]); assert.deepEqual(f('P ^N2 ^S', 2, -5, -2, 0), [.2]); assert.deepEqual(f('P ^N2 ^S', 7, 9, 10, 12), [0]);
   assert.equal(f('P ^N2 ^S', 7, 10, null, null, 12).length, 0); assert.equal(f('P ^N2 ^S', 19, 10, 0).length, 0); assert.equal(f('P ^N2 ^S').length, 0);
 });
+test('four swaras in a row are the same in any octave, and are not counted across a pause', () => {
+  const f = (...n) => fours(touched(held(...n), SA)); assert.deepEqual(f(7, 10, 12, 14), f(-5, -2, 0, 2)); assert.equal(f(7, 10, 12, 14).length, 1); assert.notDeepEqual(f(7, 10, 12, 14), f(7, 10, 12, 10)); assert.equal(f(7, 10, null, null, 12, 14).length, 0);
+});
 test('phrases on file use the swaras of their raaga', () => {
   const own = JSON.parse(readFileSync(new URL('../data/phrases.json', import.meta.url))), marked = JSON.parse(readFileSync(new URL('../data/saraga-phrases.json', import.meta.url))).phrases;
   for (const [name, e] of Object.entries(own)) { assert.ok(at(name) >= 0); const used = roles(list[at(name)]); for (const p of e.phrases) for (const { swara } of parse(p)) assert.ok(used[swara] < 3, `${name} ${p}`); assert.ok(e.sources.length); }
-  for (const name in marked) assert.ok(at(name) >= 0, name); assert.deepEqual(Object.keys(load().phrases), Object.keys(own));
+  for (const name in marked) assert.ok(at(name) >= 0, name); for (const name in JSON.parse(readFileSync(new URL('../data/pradarsini-phrases.json', import.meta.url))).raagas) assert.ok(at(name) >= 0, name); assert.deepEqual(Object.keys(load().phrases), Object.keys(own));
 });
 test('Arabhi is judged as it sounds, but shown as it is written', () => { const r = list[at('Arabhi')]; assert.equal(roles(r)[4], 2); assert.equal(roles(r, true)[4], 3); assert.equal(roles(r, true)[11], 3); });
