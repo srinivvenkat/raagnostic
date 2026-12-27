@@ -90,7 +90,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <section aria-labelledby="edith"><h3 id="edith">Change this phrase</h3><div class="acts"><button id="split">Split at the marker</button><button id="join">Join with next</button></div><div class="acts"><button id="starts-">Start earlier</button><button id="starts+">Start later</button><button id="ends-">End earlier</button><button id="ends+">End later</button></div><p class="note">Tap the picture to place the marker. Changing a phrase clears its takes.</p></section>
 <section aria-labelledby="saveh"><h3 id="saveh">Keep this reference</h3><form class="acts" id="saving"><input id="savename" aria-label="Name of the reference" placeholder="Name" maxlength="80" autocomplete="off"><button id="save">Save</button></form><p class="note">The recording, its melody and its phrases stay in this browser for next time. Your takes are not saved.</p><p class="note" id="saved" role="status"></p></section>
 </div></section>
-<section id="song" aria-labelledby="songname" hidden><p class="note">Song to learn</p><h2 id="songname"></h2><p id="songsaid" role="status"></p>
+<section id="song" aria-labelledby="songname" hidden><p class="note" id="songkind">Song to learn</p><h2 id="songname"></h2><p id="songsaid" role="status"></p>
 <div class="acts"><a id="songlink" target="_blank" rel="noopener">Open the recording</a><button id="songcheck">Check and learn</button><button id="songnext">Another song</button><button id="songstop">Close</button></div></section>
 <section id="answer" aria-labelledby="raaga" hidden>
 <div><p id="verdict" role="status"></p><h2 id="raaga"></h2><p id="scale"></p><p class="acts" id="links"></p></div>
@@ -140,9 +140,9 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <ol><li>Open the site in another tab.</li><li>Here, press <b>Browser tab</b>. Choose that tab in the list, and leave the switch for its sound on.</li><li>Go to the other tab and play a clip. This page keeps listening while you are there.</li><li>Before the next clip, press <b>Start over</b> here, so that Sa is found afresh. The tab stays shared.</li></ol></div>
 <p id="notabs" hidden>This browser cannot share a tab's sound. It works in Chrome, Edge and Opera on a computer. Here, play the clip aloud and use the microphone.</p></details>
 <details id="songs"><summary>Teach it raagas, song by song</summary>
-<p>Pick a song whose raaga is known, and play it. The page names the raaga first, then compares its guess with the label. It learns the song's swaras and phrases either way, and phrases count for more with every song.</p>
+<p>Pick a song whose raaga is known, and play it. The page names the raaga first, then compares its guess with the label. It learns the song's swaras and phrases either way, and phrases count for more with every song. With Test only, it compares and learns nothing.</p>
 <div class="acts"><label>Songs <select id="songsource"><option value="shivkumar">Shivkumar Kalyanaraman's archive</option><option value="own" disabled>Your list</option></select></label><label>Raaga <select id="songraaga"></select></label><button id="songpick" disabled>Pick a song</button></div>
-<div class="acts"><label class="file">Load your own list<input type="file" id="songopen" accept=".csv,.tsv,.txt,text/csv"></label><button id="songforget" hidden>Start the count over</button></div>
+<div class="acts"><label class="file">Load your own list<input type="file" id="songopen" accept=".csv,.tsv,.txt,text/csv"></label><label><input type="checkbox" id="songtest">Test only, don't learn</label><button id="songforget" hidden>Start the count over</button></div>
 <p id="songscore" role="status"></p>
 <p class="note">The songs are taught and sung by <a href="https://www.shivkumar.org/music/">Shivkumar Kalyanaraman</a>, who shares them for non-commercial use. Your own list is a CSV file with a song and a raaga column, and a link column if you have links. It stays in this browser.</p></details>
 <details><summary>About</summary>
