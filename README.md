@@ -22,6 +22,7 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 - **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
 - **Notation.** The melody is read as the raaga's swaras by finding the cheapest path through them, then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
+- **Practice.** The recording is divided into phrases at its pauses, and long ones on a held note; they can be split, joined and trimmed. You hear a phrase and sing it back, or sing along with headphones, at full, three quarter or half speed. Your voice is moved from your Sa to that of the recording, and to its octave, and drawn over the phrase as you sing. Afterwards the take is lined up with the phrase in time (dynamic time warping, where one step of either may cover at most three of the other, so that a wrong note stays visible). If a take fits much better a few semitones away, the page offers that as your Sa. A reference can be saved in the browser with its sound, melody and phrases. Takes are not saved, and nothing is scored.
 - **Movements.** A held note stays within 30 cents for at least 80 ms. An oscillation has at least four turning points of similar height. A slide goes one way. Nothing is rounded to the nearest swara.
 
 ## What has been measured
@@ -38,6 +39,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | **Fresh clips** | raaga right first 47% (28 of 60), in the top three 62%; parent melakarta 57% and 77%; chakra 53% and 90%. The 40 learned: 16 of 28 first. The 70 known by scale: 12 of 32 | 60 other clips from 45 raagas, spread evenly over the raagas, first 90 seconds, Sa not given. The best guide to what to expect. Before sung phrases were compared: raaga 23 of 60, parent 32, chakra 35. How much those phrases count was chosen on the 79 clips above, not on these |
 | Raaga once the right parent is picked, fresh clips | right first 67% (40 of 60), in the top three 80% | the same 60 clips |
 | Those 70 after one or two lessons | right first 8 of 17, before 6 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these. Measured before sung phrases were compared |
+| Practice: another singer lined up with the same tala cycle | median distance between the two melodies 16 to 42 cents, once each Sa is accounted for. In 9 of 12 comparisons at least 88% of the sung phrase found its place, in the other three 36% to 72% | 6 varnam recordings in 3 raagas, two singers each, two cycles, each singer as the reference in turn. Nobody has yet practised with it and judged it by ear |
+| Practice: another Sa noticed | 6 of 12, each within 15 cents, and never when Sa was right | the same comparisons, moved by 1.5 to 5 semitones. The threshold was chosen on them |
 | Written swaras right and in order | 59% (tuned on: 59%) | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) against their printed notation, with Sa, raaga and beats given. The settings were tuned on 16 recordings of 4 others. Without the raaga or the beats, 53% over all 28 |
 
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
@@ -56,7 +59,7 @@ Labels for held notes, oscillations and slides, and the gamaka signs in the nota
 
 ## Files
 
-`app.js` is the page, `written.js` its notation, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, `data/` the phrases, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
+`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, `data/` the phrases, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
 
 ## Licence
 

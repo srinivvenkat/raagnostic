@@ -3,6 +3,8 @@ import { demo } from './lib/demo.js';
 import { Raagas, describe, relatives, moments, roles } from './lib/raaga.js';
 import { notation } from './written.js';
 import { touched, find } from './lib/phrases.js';
+import { tone, drone, wav } from './lib/sound.js';
+import { practising } from './practice.js';
 import { families, narrow, chakraOf, chakraSwaras, parentSwaras, CHAKRAS, PARENTS } from './lib/family.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
@@ -20,9 +22,10 @@ worker.onerror = () => fail('The analysis could not start in this browser. A rec
 worker.onmessage = ({ data: m }) => {
   if (m.type === 'progress') { got[m.file] = m.bytes; if (!ready) say(`Loading ${Math.min(99, Math.round(100 * Object.values(got).reduce((a, b) => a + b) / ALL))}%`); }
   if (m.type === 'loaded') { ready = true; say('Ready'); bar(); }
+  if (m.type === 'started' && m.take || practice.takes(m.id)) return practice.heard(m);
   if (m.type === 'started') { job = m.id; waiting?.(); waiting = null; }
-  if (m.type === 'error') { console.error(m.message); fail('Something went wrong in the analysis: ' + m.message); busy = false; bar(); }
-  if (m.type === 'hummed') hummed(m.hz);
+  if (m.type === 'error') { heardHum?.(0); heardHum = null; practice.broken(); console.error(m.message); fail('Something went wrong in the analysis: ' + m.message); busy = false; bar(); }
+  if (m.type === 'hummed') { heardHum?.(m.hz); heardHum = null; }
   if (m.id !== job || !rec) return;
   if (m.type === 'line') took(m);
   if (m.type === 'sa') { heardSa = m.list; judge(m.final); showSa(); facts(); }
@@ -104,7 +107,7 @@ $('listen').onclick = () => running ? stop() : listen(openMic, 'microphone', e =
 $('tab').onclick = () => listen(openTab, 'tab', e => e.name === 'NotAllowedError' ? '' : e.name === 'NoSound' ? 'No sound was shared. Choose a browser tab, and leave the switch for its sound on.' : 'Could not listen to the tab: ' + e.message);
 
 async function analyse() {   // the whole recording, faster than it plays where the device allows
-  const r = rec; await startJob(r.rate); fresh = false; bar();
+  const r = rec; delete r.phrases; await startJob(r.rate); fresh = false; bar();
   for (const p of r.parts) { const x = new Float32Array(p.length); for (let i = 0; i < p.length; i++) x[i] = p[i] / 32767; worker.postMessage({ type: 'audio', x }, [x.buffer]); }
   worker.postMessage({ type: 'end' });
 }
@@ -124,7 +127,7 @@ function say(t) { if ($('state').textContent !== t) $('state').textContent = t; 
 function fail(t) { $('msg').textContent = t; $('msg').hidden = false; $('msg').scrollIntoView({ block: 'nearest' }); }
 function bar() {
   const has = !!rec && !running, choose = !running && (!has || fresh), show = (id, on) => { $(id).hidden = !on; };
-  show('play', has && !fresh); show('again', has && !fresh); show('back', has && fresh); show('tab', choose && TABS); show('listen', !!running || choose); show('openl', choose); show('over', !!running); show('demo', choose); show('track', has); show('after', has || n > 0);
+  show('play', has && !fresh); show('again', has && !fresh); show('practise', has && !fresh); $('practise').disabled = busy || !sa; $('kept').hidden = !choose || !practice.any(); show('back', has && fresh); show('tab', choose && TABS); show('listen', !!running || choose); show('openl', choose); show('over', !!running); show('demo', choose); show('track', has); show('after', has || n > 0);
   $('listen').textContent = running ? 'Stop' : ready ? 'Microphone' : 'Loading'; for (const id of ['listen', 'tab', 'open', 'demo']) $(id).disabled = !ready;
   for (const i of document.querySelectorAll('[name=what]')) i.disabled = !!running; $('mixer').hidden = !has; $('mline').disabled = busy; $('hum').disabled = !ready || !!running; if (has) { $('seek').max = length(); position(); } showSa();
 }
@@ -135,11 +138,7 @@ const audio = new Audio(), on = { rec: true, line: false, sa: false }; audio.pre
 function mixed() { pause(); if (audio.src) URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); made = ''; }
 function mix() {
   const rate = rec.rate, y = new Float32Array(rec.n); if (on.rec) { let at = 0; for (const p of rec.parts) { for (let i = 0; i < p.length; i++) y[at + i] = p[i] / 32767; at += p.length; } let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); const g = (on.line || on.sa ? .55 : .9) / Math.max(.02, top); for (let i = 0; i < y.length; i++) y[i] *= g; }
-  if (on.line) { let ph = 0, g = 0, hz = 200; for (let i = 0; i < y.length; i++) { const at = i / rate / STEP, k = Math.floor(at), a = line[k], b = line[k + 1], live = k < n && a === a; if (live) hz = hertz(b === b && Math.abs(b - a) < 300 ? a + (b - a) * (at - k) : a); g += ((live ? .3 : 0) - g) * .004; ph += 2 * Math.PI * hz / rate; if (g > 1e-4) y[i] += g * (Math.sin(ph) + .4 * Math.sin(2 * ph) + .2 * Math.sin(3 * ph)); if (ph > 6283) ph -= 2000 * Math.PI; } }
-  if (on.sa && sa) for (const [r, v] of [[1, .07], [2, .05], [3, .03], [4, .02], [.5, .05]]) for (let i = 0, w = 2 * Math.PI * sa * r / rate; i < y.length; i++) y[i] += v * Math.sin(w * i) * (1 + .3 * Math.sin(2 * Math.PI * .4 * r * i / rate));
-  const out = new DataView(new ArrayBuffer(44 + 2 * y.length)), put = (at, s) => { for (let i = 0; i < 4; i++) out.setUint8(at + i, s.charCodeAt(i)); };
-  put(0, 'RIFF'); out.setUint32(4, 36 + 2 * y.length, true); put(8, 'WAVE'); put(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, rate, true); out.setUint32(28, 2 * rate, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); put(36, 'data'); out.setUint32(40, 2 * y.length, true);
-  const pcm = new Int16Array(out.buffer, 44); for (let i = 0; i < y.length; i++) pcm[i] = Math.max(-1, Math.min(1, y[i])) * 32767; return new Blob([out], { type: 'audio/wav' });
+  if (on.line) tone(y, line.subarray(0, n), rate, BASE); if (on.sa && sa) drone(y, sa, rate); return wav(y, rate);
 }
 async function play(from = head, to = Infinity) {
   const want = [on.rec, on.line && n + ':' + sure, on.sa && sa].join(), turn = ++making; until = to;
@@ -162,27 +161,29 @@ function showSa() {
   $('sahz').textContent = sa ? `${pitchName(sa)}, ${sa.toFixed(1)} Hz` : 'Not found yet';
   const close = guesses[1] && guesses[1].share > .4 * guesses[0].share;
   $('sahow').textContent = chosen ? 'Set by you.' : !sa ? 'Sa is suggested after a few seconds of music, or set it yourself.' : close ? 'A close call. Compare the suggestions by ear.' : 'Suggested from the drone and the held notes. Check it by ear.';
-  $('guesses').replaceChildren(...guesses.slice(0, 3).map(g => { const b = document.createElement('button'), mine = sa && Math.abs(1200 * Math.log2(g.hz / sa)) < 15; b.textContent = `${pitchName(g.hz)}, ${g.hz.toFixed(0)} Hz`; b.ariaPressed = !!mine; b.onclick = () => { setSa(g.hz); tone(); }; return b; }));
+  $('guesses').replaceChildren(...guesses.slice(0, 3).map(g => { const b = document.createElement('button'), mine = sa && Math.abs(1200 * Math.log2(g.hz / sa)) < 15; b.textContent = `${pitchName(g.hz)}, ${g.hz.toFixed(0)} Hz`; b.ariaPressed = !!mine; b.onclick = () => { setSa(g.hz); sound(); }; return b; }));
   for (const id of ['hearsa', 'down', 'up']) $(id).disabled = !sa; const m = sa ? Math.round(69 + 12 * Math.log2(sa / 440)) : ''; $('pitch').value = m >= 40 && m <= 64 ? m : ''; dirty = true;
 }
 let speaker = null;
-function tone() {
+function sound() {
   if (!sa || running?.kind === 'microphone') return; speaker ??= new AudioContext(); speaker.resume(); const t = speaker.currentTime, g = speaker.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .04); g.gain.setValueAtTime(.22, t + 1.1); g.gain.linearRampToValueAtTime(0, t + 1.6); g.connect(speaker.destination);
   for (const [r, v] of [[1, 1], [2, .5], [3, .3], [4, .15]]) { const o = speaker.createOscillator(), a = speaker.createGain(); o.frequency.value = sa * r; a.gain.value = v; o.connect(a); a.connect(g); o.start(t); o.stop(t + 1.7); }
 }
-$('hearsa').onclick = tone; $('down').onclick = () => { setSa(sa * 2 ** (-10 / 1200)); tone(); }; $('up').onclick = () => { setSa(sa * 2 ** (10 / 1200)); tone(); };
-$('pitch').onchange = e => { if (e.target.value) { setSa(440 * 2 ** ((e.target.value - 69) / 12)); tone(); } };
-$('hum').onclick = async () => {
-  pause(); $('hum').disabled = true; let stream, ctx; const x = [];
+$('hearsa').onclick = sound; $('down').onclick = () => { setSa(sa * 2 ** (-10 / 1200)); sound(); }; $('up').onclick = () => { setSa(sa * 2 ** (10 / 1200)); sound(); };
+$('pitch').onchange = e => { if (e.target.value) { setSa(440 * 2 ** ((e.target.value - 69) / 12)); sound(); } };
+async function humming(button) {   // three seconds of a held Sa; gives its pitch, or nothing
+  const name = button.textContent; pause(); button.disabled = true; let stream, ctx, hz = 0; const x = [];
   try {
     stream = await openMic(); ctx = quietContext(); await ctx.resume(); await tap(ctx, ctx.createMediaStreamSource(stream), v => x.push(v));
-    for (let k = 3; k; k--) { $('hum').textContent = `Hold Sa: ${k}`; await new Promise(r => setTimeout(r, 1000)); }
-    const all = new Float32Array(x.length * 2048); x.forEach((v, i) => all.set(v, i * 2048)); worker.postMessage({ type: 'hum', x: all, rate: ctx.sampleRate }, [all.buffer]);
+    for (let k = 3; k; k--) { button.textContent = `Hold Sa: ${k}`; await new Promise(r => setTimeout(r, 1000)); }
+    const all = new Float32Array(x.length * 2048); x.forEach((v, i) => all.set(v, i * 2048)); hz = await new Promise(r => { heardHum = r; worker.postMessage({ type: 'hum', x: all, rate: ctx.sampleRate }, [all.buffer]); });
+    if (hz) $('msg').hidden = true; else fail('No steady note was heard. Hold Sa on one pitch for three seconds, close to the microphone.');
   } catch (e) { fail(e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site to hum Sa, or choose the pitch from the list.' : 'Could not hear the hum: ' + e.message); }
-  stream?.getTracks().forEach(t => t.stop()); ctx?.close(); $('hum').textContent = 'Hum Sa'; $('hum').disabled = false;
-};
+  stream?.getTracks().forEach(t => t.stop()); ctx?.close(); button.textContent = name; button.disabled = false; return hz;
+}
+let heardHum = null;
+$('hum').onclick = async () => { const hz = await humming($('hum')); if (hz) hummed(hz); };
 function hummed(hz) {
-  if (!hz) return fail('No steady note was heard. Hold Sa on one pitch for three seconds, close to the microphone.'); $('msg').hidden = true;
   const held = Array.from(line.subarray(0, n)).filter(c => c === c).sort((a, b) => a - b);   // the hum may be an octave away from the singer's Sa
   if (held.length > 200) { const want = held[held.length >> 1] - 500; hz *= 2 ** Math.round((want - cents(hz)) / 1200); } setSa(hz);
 }
@@ -216,6 +217,16 @@ function facts() {
 }
 // ---- the notation ----
 const score = notation({ play, pause, now: () => audio.currentTime, get: () => ({ line, parts, job, busy, n: Math.min(n, careful() ? sure : n), sa: sa && cents(sa), raagas: raagas?.raagas, answer: answer?.[0]?.raaga, sure: answer?.[0]?.share >= SURE, running: !!running, playing: !audio.paused }) });
+// ---- practice ----
+const practice = practising({
+  worker, openMic, tap, quietContext, humming, fail, pitchName, cents, hertz, base: BASE, score,
+  get: () => ({ rec, line: line.subarray(0, n), parts, sa, job, careful: careful() }), colours: () => colours, quiet: pause, changed: bar,
+  open(r) {   // a saved reference, as it was when it was saved
+    pause(); $('msg').hidden = true; $('taught').textContent = ''; document.querySelector(`[name=what][value=${r.careful ? 'careful' : 'quick'}]`).checked = true; chosen = true; sa = r.sa; rec = r.rec; mixed(); clear(); job = -r.id; busy = fresh = false;
+    raw = r.line; line = r.line.slice(); n = sure = total = line.length; parts = read(line); judge(true); showSa(); facts(); if ([...$('inraaga').options].some(o => o.value === r.raaga)) { $('inraaga').value = r.raaga; $('inraaga').onchange(); } say('Ready'); bar();
+  }
+});
+$('practise').onclick = () => practice.enter();
 $('more').onclick = () => { every = !every; facts(); };
 
 // ---- the raaga ----
@@ -342,4 +353,4 @@ canvas.onkeydown = e => { if (!rec || running) return; const by = { ArrowLeft: -
 $('tabsteps').hidden = !TABS; $('notabs').hidden = TABS;
 bar(); showSa(); facts();
 if (!ready) $('after').hidden = true;
-if (location.hostname === 'localhost') window.raagnostic = { get state() { return { raw, answer: answer?.slice(0, 5).map(q => [q.raaga.name, +q.share.toFixed(2)]), n, sure, total, busy, sa, guesses, parts, head }; } };
+if (location.hostname === 'localhost') window.raagnostic = { practice, get state() { return { raw, answer: answer?.slice(0, 5).map(q => [q.raaga.name, +q.share.toFixed(2)]), n, line: line.subarray(0, n), sure, total, busy, sa, guesses, parts, head }; } };

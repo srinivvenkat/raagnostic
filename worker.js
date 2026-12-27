@@ -36,9 +36,9 @@ class Tape {   // sound that grows
 function grow(a, n) { if (a.length >= n) return a; const b = new a.constructor(Math.max(n, 2 * a.length)); b.set(a); return b; }
 
 function start(m) {
-  generation++; job = { id: generation, careful: m.careful, fast: new Resampler(m.rate, FAST), slow: m.careful ? new Resampler(m.rate, SLOW) : null, f: new Tape(), s: new Tape(), drone: new Drone(), droneAt: 0, quickAt: 0,
+  generation++; job = { id: generation, take: m.take, careful: m.careful, fast: new Resampler(m.rate, FAST), slow: m.careful ? new Resampler(m.rate, SLOW) : null, f: new Tape(), s: new Tape(), drone: new Drone(), droneAt: 0, quickAt: 0,
     sketch: new Float32Array(4096), sketched: 0, line: new Float32Array(4096), sure: new Uint8Array(4096), lined: 0, feat: null, made: 0, top: [1e-9, 1e-9, 1e-9], queue: [], waiting: 0, ended: false, ask: 0, level: 0, spent: 0 };
-  postMessage({ type: 'started', id: job.id });
+  postMessage({ type: 'started', id: job.id, take: job.take });
 }
 
 async function sketch(j, last) {   // the quick line, from where it stopped; only frames whose surroundings have been heard are kept
@@ -93,6 +93,7 @@ function send(j) {
   postMessage({ type: 'line', id: j.id, from, hz, sure: j.careful ? Math.min(j.lined, n) : n, total: Math.ceil(j.f.n / 160), level: j.level, waiting: j.waiting });
 }
 function askSa(j, force) {
+  if (j.take) return;   // a sung take is compared by the singer's own Sa
   const now = j.f.n / FAST; if (!force && (now < 4 || now - j.ask < Math.max(2, now / 20))) return; j.ask = now;
   const n = j.careful ? Math.min(j.lined, j.sketched) : j.sketched, cents = Float64Array.from({ length: n }, (_, i) => { const h = best(j, i); return h > 0 ? 1200 * Math.log2(h / 55) : NaN; });
   let held = 0; for (const c of cents) if (c === c) held++; if (held < 100 && !j.drone.frames) return;
@@ -106,7 +107,7 @@ async function pump() {
       for (const x of some) { j.f.add(j.fast.push(x)); if (j.slow) j.s.add(j.slow.push(x)); for (const v of x) loud += v * v; n += x.length; }
       if (n) j.level = Math.sqrt(loud / n); const last = j.ended && !chunks.length;
       await sketch(j, last); if (j !== job) continue;
-      for (let i = 0; j.droneAt + FRAME <= j.f.n; j.droneAt += DRONE_HOP) { j.drone.frame(j.f.x.subarray(j.droneAt, j.droneAt + FRAME)); if (++i % 40 === 0) await new Promise(r => setTimeout(r)); }
+      for (let i = 0; !j.take && j.droneAt + FRAME <= j.f.n; j.droneAt += DRONE_HOP) { j.drone.frame(j.f.x.subarray(j.droneAt, j.droneAt + FRAME)); if (++i % 40 === 0) await new Promise(r => setTimeout(r)); }
       if (j !== job) continue; if (last) j.flushed = true; if (j.careful) careful(j);
       send(j); askSa(j); finish(j);
       await new Promise(r => setTimeout(r));   // let messages in

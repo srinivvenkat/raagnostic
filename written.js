@@ -1,5 +1,5 @@
 // The written notation on the page: phrases, or cycles of a tala once the beat has been tapped.
-import { write, free, laid, letters, asText, TALAS } from './lib/notation.js';
+import { write, free, unitOf, laid, letters, asText, TALAS } from './lib/notation.js';
 import { SWARAS } from './lib/notes.js';
 
 const $ = id => document.getElementById(id), STEP = .01, LATEST = 4;
@@ -25,6 +25,7 @@ export function notation(page) {
     for (const l of letters(note, len, on, !raaga)) { const s = make('span', 'lt' + (l.half ? ' half' : '') + (l.octave > 0 ? ' above' : l.octave < 0 ? ' below' : ''), l.text); if (l.number) s.append(make('sub', '', l.number)); if (l.sign) { s.prepend(sign(l.sign)); s.title = SPOKEN[l.sign]; } e.append(s); }
     return e;
   }
+  function bodyOf(notes) { const body = make('div', 'sv'); for (const q of notes) { body.append(noteNode(q, 2 * q.len, true)); if (q.dash) body.append(make('span', 'dash', '-')); } return body; }
   function playButton(a, b) { const x = make('button', 'from', clock(a * STEP)); x.setAttribute('aria-label', `Play from ${clock(a * STEP)}`); x.onclick = () => page.play(Math.max(0, a * STEP - .1), b * STEP + .2); return x; }
   function rows() {
     const tala = TALAS[$('tala').value], out = [];
@@ -38,7 +39,7 @@ export function notation(page) {
       return out;
     }
     for (const p of free(phrases)) {
-      const row = make('li'), body = make('div', 'sv'); for (const q of p.notes) { body.append(noteNode(q, 2 * q.len, true)); if (q.dash) body.append(make('span', 'dash', '-')); }
+      const row = make('li'), body = bodyOf(p.notes);
       row.append(playButton(p.a, p.b), body); out.push({ row, text: p.notes.map(q => asText([{ note: q, len: 2 * q.len, on: true }], !raaga) + (q.dash ? ' -' : '')).join(' ') });
     }
     return out;
@@ -71,5 +72,8 @@ export function notation(page) {
     if (lit && t >= lit.dataset.a && t < lit.dataset.b && playing) return; const next = playing ? [...$('score').querySelectorAll('.nt')].filter(e => e.dataset.a !== '' && t >= +e.dataset.a && t < +e.dataset.b) : [];
     for (const e of $('score').querySelectorAll('.lit')) e.classList.remove('lit'); for (const e of next) e.classList.add('lit'); lit = next[0] || null;
   }
-  return { update, follow };
+  // For practice: steps a to b of the recording as written, and a take sung at some speed in the same swaras and lengths. line: the take on the scale of the recording.
+  const passage = (a, b) => bodyOf(free(phrases).flatMap(p => p.notes).filter(q => (q.a + q.b) / 2 >= a && (q.a + q.b) / 2 < b));
+  const sung = (line, parts, speed) => bodyOf(free(write(line, line.length, page.get().sa, parts, raaga), unitOf(phrases) / speed).flatMap(p => p.notes));
+  return { update, follow, passage, sung };
 }
