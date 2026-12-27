@@ -5,7 +5,7 @@
 | `ftanet-carnatic.onnx` | FTA-Net trained on Carnatic singing with accompaniment: Plaja-Roglans, Nuttall, Pearson, Serra and Miron, "Repertoire-Specific Vocal Pitch Data Generation for Improved Melodic Analysis of Carnatic Music", TISMIR 2023. [Original weights](https://zenodo.org/records/13981708). Changed here: converted to ONNX, large weights stored in half precision, by `tools/convert_ftanet.py`. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `swiftf0.onnx` | [SwiftF0](https://github.com/lars76/swift-f0) by Lars Nieradzik, unchanged | MIT, in `LICENSE-SwiftF0` |
 | `notation.onnx` | A small network that reads swaras from a melody, learned by `tools/learn_notation.py` from 35 songs (237 minutes) that [Shivkumar Kalyanaraman](https://www.shivkumar.org/music/) sings and has written down in notation. None of his recordings or pages is here | **Non-commercial**, credit Shivkumar Kalyanaraman. He allows copying his work "provided you do not use it for commercial gain, and acknowledge original authorship" |
-| `notation.json` | How often each swara follows another in 240 of his notations, in 97 raagas. The seven varnams of the test set are left out | the same |
+| `notation.json` | How often each swara follows another, and how the steps follow the aarohanam and avarohanam, in 240 of his notations, in 97 raagas. The seven varnams of the test set are left out | the same |
 
 The weights `HELD` in `lib/sa.js` were learned from the Carnatic part of the [Indian Art Music Raga Recognition Dataset](https://zenodo.org/records/7278506) (CC BY 4.0) by `tools/learn_sa.py`.
 

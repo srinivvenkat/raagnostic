@@ -9,7 +9,8 @@ non-commercial use with credit; use only the recordings that he sings himself, a
 Leave out the seven varnams of the Carnatic Varnam Dataset, which test the result.
 
 1. Each page is read into swaras with lengths. Pages do not mark octaves, so those come from the shortest path.
-2. Counts of which swara follows which go to notation.json.
+2. Counts of which swara follows which go to notation.json, and tools/share_steps.mjs (node) adds how the steps follow the
+   aarohanam and avarohanam.
 3. The notation is lined up with the recording by dynamic programming: lines may repeat, be skipped or give way to other
    singing. Sa and speed are searched for. Songs whose lines do not come out in their printed order are left out.
 4. A small convolutional network learns from those pairs which swara is written, given the melody and the scale.
@@ -123,14 +124,13 @@ def seqs(d,scale):   # semitones above middle Sa, repeats merged, split at line 
                 run=[]
             else: run.append(k)
 def counts(songs):
-    two = collections.defaultdict(collections.Counter); steps = collections.Counter()
+    two = collections.defaultdict(collections.Counter)
     for d in songs:
         r = find(d['raga'])
-        if not r: continue
-        ladder = sorted({T[s] for s in (r['up'] + ' ' + r['down']).split()}); rank = lambda k: ladder.index(k % 12) + len(ladder) * (k // 12)
-        for q in seqs(d, r):
-            for a, b in zip(q, q[1:]): two[r['name']][f'{a % 12},{b - a}'] += 1; steps[str(max(-6, min(6, rank(b) - rank(a))))] += 1
-    return dict(steps=steps, two=two)
+        if r:
+            for q in seqs(d, r):
+                for a, b in zip(q, q[1:]): two[r['name']][f'{a % 12},{b - a}'] += 1
+    return dict(two=two)
 
 
 # ---- 3. notation lined up with the recording ----
@@ -267,6 +267,7 @@ class Out(nn.Module):
 if __name__ == '__main__':
     folder, steps = sys.argv[1], int(sys.argv[2]); songs = [{**r, **song(f"{folder}/pages/{r['page']}", r['raga'])} for r in json.load(open(f'{folder}/songs.json'))]
     json.dump(counts(songs), open(HERE / 'models/notation.json', 'w'), separators=(',', ':'))
+    subprocess.run(['node', str(HERE / 'tools/share_steps.mjs')], check=True, stdout=subprocess.DEVNULL)
     with Pool() as p: D = [d for d in p.imap(pair, [(folder, d) for d in songs if d['mp3']]) if d]
     for d in D: d['lab'] = labels(d, d['c'])
     kept = D[5::6]; D = [d for i, d in enumerate(D) if i % 6 != 5]; print(len(D), 'songs to learn from,', round(sum(len(d['c']) for d in D) / 6000), 'minutes; kept aside:', [d['name'] for d in kept])
