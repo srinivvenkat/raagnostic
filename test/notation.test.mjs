@@ -1,4 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { clean, read } from '../lib/notes.js'; import { write, free, laid, asText, beats, TALAS } from '../lib/notation.js';
+import { habits, picture, KEYS, LOW } from '../lib/reader.js';
 const line = (...parts) => clean(Float64Array.from(parts.flatMap(([s, f]) => Array.from({ length: Math.round(s * 100) }, (_, i) => typeof f === 'number' ? f : f(i / 100)))));
 const MOHANAM = { up: 'S R2 G3 P D2 S', down: 'S D2 P G3 R2 S' }, get = (c, raaga = MOHANAM) => write(c, c.length, 0, read(c), raaga), names = p => p.flat().map(q => q.k);
 const text = c => free(get(c)).map(p => asText(p.notes.map(q => ({ note: q, len: 2 * q.len, on: true }))));
@@ -14,3 +15,10 @@ test('a cycle of Adi, with a note held over a beat', () => {
 });
 test('a tap out of place is evened out', () => { const t = beats([0, 80, 160, 255, 320, 400, 480]); assert.ok(Math.abs(t[3] - 240) < 6); });
 test('silence and nothing at all', () => { assert.deepEqual(get(line([1, NaN])), []); assert.deepEqual(laid([], [0, 80], TALAS.adi), []); });
+test('a short gap inside a swara', () => { const c = line([.4, 400], [.4, 400]); c[40] = NaN; assert.deepEqual(names(get(c)), [4]); });
+test('the network decides where it has been heard', () => {
+  const c = line([.4, 330]), T = 20, p = new Float32Array(KEYS * T).fill(-9); for (let t = 0; t < T; t++) p[t * KEYS + 2 - LOW] = -.1;   // it says R2 although the pitch is nearer G3
+  assert.deepEqual(write(c, c.length, 0, read(c), MOHANAM, null, { p, up: 0, next: () => 1 }).flat().map(q => q.k), [2]);
+});
+test('habits: a step often written costs less', () => { const next = habits({ steps: { '-1': 10, 1: 10, 2: 1 }, two: { X: { '0,2': 90, '0,4': 10 } } }, { name: 'X' }, [0, 2, 4, 7, 9]); assert.ok(next(0, 2) < next(0, 4)); assert.ok(next(12, 14) === next(0, 2)); assert.ok(Number.isFinite(next(7, 9))); });
+test('the picture of a pitch lies on its row, and silence is empty', () => { const { x, m, T } = picture(Float32Array.of(700, NaN), [0, 7]); assert.equal(x[(7 - LOW) * T], 1); assert.ok(x.every((v, i) => i % T === 0 || v === 0)); assert.equal(m[-LOW], 1); assert.equal(m[2 - LOW], 0); });

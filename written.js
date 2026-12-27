@@ -1,17 +1,34 @@
 // The written notation on the page: phrases, or cycles of a tala once the beat has been tapped.
-import { write, free, unitOf, laid, letters, asText, TALAS } from './lib/notation.js';
-import { SWARAS } from './lib/notes.js';
+import { write, free, unitOf, laid, letters, asText, swarasOf, TALAS } from './lib/notation.js';
+import { habits, octave, KEYS, HOPS, EDGE } from './lib/reader.js';
 
-const $ = id => document.getElementById(id), STEP = .01, LATEST = 4;
+const $ = id => document.getElementById(id), STEP = .01, LATEST = 4, PIECE = 3000, AGAIN = 100;   // PIECE: frames read at a time; AGAIN: steps read once more as a recording grows
 const DRAWN = { kampita: 'M1 5q2.5-5 5 0t5 0 5 0', up: 'M4 9 12 1', down: 'M4 1l8 8', sphurita: 'M8 2h.01M4.5 8h.01M11.5 8h.01', pratyaghata: 'M8 8h.01M4.5 2h.01M11.5 2h.01' };
 const SPOKEN = { kampita: 'shaken', up: 'slid up to', down: 'slid down to', sphurita: 'struck from below', pratyaghata: 'struck from above' };
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function sign(kind) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('viewBox', '0 0 16 10'); s.setAttribute('aria-hidden', 'true'); if (kind.includes('a') && kind !== 'kampita') s.classList.add('dots'); p.setAttribute('d', DRAWN[kind]); s.append(p); return s; }
 
+// The network that reads swaras, in its own worker. Without it, swaras are matched by distance alone.
+function reading() {
+  const waiting = new Map(); let worker, counts, broken = false, id = 0;
+  const fall = e => { console.error(e); broken = true; for (const w of waiting.values()) w(null); waiting.clear(); };
+  function open() {
+    worker = new Worker('reader.js', { type: 'module' }); worker.onerror = fall; worker.onmessage = ({ data: m }) => { if (m.error) return fall(new Error(m.error)); waiting.get(m.id)?.(m.p); waiting.delete(m.id); };
+    fetch('models/notation.json').then(r => r.json()).then(c => { counts = c; }).catch(fall);
+  }
+  // c: steps a to b of a melody in cents. Returns the chances for its frames, or null if the network is out of order.
+  async function read(line, a, b, zero, set) {
+    if (!worker) open(); if (broken) return null; const from = Math.max(0, a / HOPS - EDGE), to = Math.ceil(b / HOPS), end = Math.min(Math.ceil(line.length / HOPS), to + EDGE), cents = Float32Array.from({ length: end - from }, (_, i) => line[(from + i) * HOPS] - zero);
+    const p = await new Promise(yes => { waiting.set(++id, yes); worker.postMessage({ id, cents, set }, [cents.buffer]); }); return p && p.slice((a / HOPS - from) * KEYS, (to - from) * KEYS);
+  }
+  return { read, get broken() { return broken; }, next: (raaga, set) => counts ? habits(counts, raaga, set) : null };
+}
+
 // page: { get(): { line, n, sa, parts, raagas, answer, sure, running, busy, job, playing }, play(from, to), now(): seconds, pause() }
 export function notation(page) {
-  let phrases = [], shown = [], lit = null, taps = [], tapping = false, job = -1, raaga = null, key = '';
+  let phrases = [], shown = [], lit = null, taps = [], tapping = false, job = -1, raaga = null, key = '', heard = null;   // heard: { of, p, have, up }: what the network said about the first `have` steps
+  const net = reading();
   $('tala').append(new Option('No tala: phrases', ''), ...Object.entries(TALAS).map(([k, t]) => new Option(t.name, k)));
   for (const s of document.querySelectorAll('[data-sign]')) s.prepend(sign(s.dataset.sign));
 
@@ -44,16 +61,29 @@ export function notation(page) {
     }
     return out;
   }
-  function show() {
+  function show(more) {
     shown = rows(); const p = page.get(), live = p.running, some = live ? shown.slice(-LATEST) : shown; lit = null;
-    $('score').replaceChildren(...some.map(r => r.row)); $('noscore').hidden = some.length > 0; $('noscore').textContent = !p.sa ? 'The notation appears once Sa is found.' : 'No phrases yet.';
-    $('copy').disabled = !shown.length || live; $('scorehow').textContent = live ? 'The latest phrases. All of them appear when you stop.' : taps.length > 2 && $('tala').value ? 'Only the part you tapped is written.' : '';
+    $('score').replaceChildren(...some.map(r => r.row)); $('noscore').hidden = some.length > 0; $('noscore').textContent = !p.sa ? 'The notation appears once Sa is found.' : more ? 'Reading the swaras…' : 'No phrases yet.';
+    $('copy').disabled = !shown.length || live || !!more; $('scorehow').textContent = live ? 'The latest phrases. All of them appear when you stop.' : taps.length > 2 && $('tala').value ? 'Only the part you tapped is written.' : '';
     const tala = TALAS[$('tala').value]; $('tapper').hidden = !tala || live || p.busy; $('taphow').textContent = tala ? `${tala.name} here has ${tala.parts.reduce((x, y) => x + y)} beats, grouped ${tala.parts.join(' + ')}. Start on the first beat of a cycle, and tap every beat to the end of the passage.` : '';
   }
   function update() {
     const p = page.get(); if (p.job !== job) { job = p.job; taps = []; key = ''; stopTaps(); }
     raaga = choices(p); const now = [p.n, p.sa, p.running, p.busy, raaga?.name].join(); if (now === key) return; key = now;
-    phrases = p.sa && p.n ? write(p.line, p.n, p.sa, p.parts.filter(q => q.b <= p.n), raaga) : []; show();
+    const m = p.sa && p.n ? listen(p) : 0;
+    phrases = m ? write(p.line, m, p.sa, p.parts.filter(q => q.b <= m), raaga, null, net.broken ? undefined : heard) : []; show(m < p.n && !!p.sa); if (part?.body.isConnected) fill();
+  }
+  function listen(p) {   // asks the network for what it has not read yet. Returns how many steps can be written now
+    if (net.broken) return p.n; const set = swarasOf(raaga), up = octave(p.line.subarray(0, p.n).map(v => v - p.sa)), of = [p.job, p.sa, raaga?.name, up, p.running || p.busy].join();
+    if (heard?.of !== of) { const same = heard && heard.of.replace(/\w+$/, '') === of.replace(/\w+$/, ''); heard = { of, p: same ? heard.p : new Float32Array(0), have: same ? Math.min(heard.have, p.n) : 0, read: 0, up, next: null }; }   // once a recording has ended, it is read again from the start, and what is written stays until then
+    const h = heard; h.next ||= net.next(raaga, set);
+    if (!h.asked && h.read < p.n) {
+      const a = Math.max(0, h.read - AGAIN) & ~1, b = Math.min(p.n, a + PIECE * HOPS); h.asked = true;
+      net.read(p.line.subarray(0, p.n), a, b, p.sa + 1200 * up, set).then(q => {
+        if (h !== heard) return; h.asked = false; key = ''; if (q) { const f = a / HOPS * KEYS; if (h.p.length < f + q.length) { const more = new Float32Array(Math.max(f + q.length, 2 * h.p.length)); more.set(h.p); h.p = more; } h.p.set(q, f); h.read = b; h.have = Math.max(h.have, b); } update();
+      });
+    }
+    return h.next ? h.have : 0;
   }
   function stopTaps() { tapping = false; $('tap').textContent = taps.length > 2 ? 'Tap again' : 'Tap the beat'; $('tapdone').hidden = true; $('tapped').textContent = taps.length > 2 ? `${taps.length} beats` : ''; }
   function tap() {
@@ -73,7 +103,12 @@ export function notation(page) {
     for (const e of $('score').querySelectorAll('.lit')) e.classList.remove('lit'); for (const e of next) e.classList.add('lit'); lit = next[0] || null;
   }
   // For practice: steps a to b of the recording as written, and a take sung at some speed in the same swaras and lengths. line: the take on the scale of the recording.
-  const passage = (a, b) => bodyOf(free(phrases).flatMap(p => p.notes).filter(q => (q.a + q.b) / 2 >= a && (q.a + q.b) / 2 < b));
-  const sung = (line, parts, speed) => bodyOf(free(write(line, line.length, page.get().sa, parts, raaga), unitOf(phrases) / speed).flatMap(p => p.notes));
+  let part = null;   // the passage on the practice screen, written again as the network reads on
+  const fill = () => part.body.replaceChildren(bodyOf(free(phrases).flatMap(p => p.notes).filter(q => (q.a + q.b) / 2 >= part.a && (q.a + q.b) / 2 < part.b)));
+  const passage = (a, b) => { part = { a, b, body: make('div') }; fill(); return part.body; };
+  function sung(line, parts, speed) {   // filled in as soon as the network has read the take
+    const body = make('div'), sa = page.get().sa, by = raaga, set = swarasOf(by), up = octave(line.map(v => v - sa)), put = h => body.replaceChildren(bodyOf(free(write(line, line.length, sa, parts, by, null, h), unitOf(phrases) / speed).flatMap(p => p.notes)));
+    net.read(line, 0, line.length, sa + 1200 * up, set).then(p => { const next = net.next(by, set); put(p && next ? { p, up, next } : undefined); }); return body;
+  }
   return { update, follow, passage, sung };
 }

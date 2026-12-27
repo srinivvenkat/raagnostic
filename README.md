@@ -21,7 +21,7 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 - **Typical phrases.** Where phrases of the raaga are on file, the page plays them where it heard them, and lists those marked by musicians in Saraga and those Subbarama Dikshitar gives in Sangita Sampradaya Pradarsini (1904).
 - **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
-- **Notation.** The melody is read as the raaga's swaras by finding the cheapest path through them, then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
+- **Notation.** A small network, trained on Shivkumar Kalyanaraman's recordings lined up with his written notations, says how likely each of the raaga's swaras is every 20 ms. The cheapest path through them, counting also how often one swara follows another in his notations, is then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
 - **Practice.** The recording is divided into phrases at its pauses, and long ones on a held note; they can be split, joined and trimmed. You hear a phrase and sing it back, or sing along with headphones, at full, three quarter or half speed. Your voice is moved from your Sa to that of the recording, and to its octave, and drawn over the phrase as you sing. Afterwards the take is lined up with the phrase in time (dynamic time warping, where one step of either may cover at most three of the other, so that a wrong note stays visible). If a take fits much better a few semitones away, the page offers that as your Sa. A reference can be saved in the browser with its sound, melody and phrases. Takes are not saved, and nothing is scored.
 - **Raaga lookup.** For each of the 147 raagas: its scale, parent and chakra, its nearest relatives and what sets them apart, phrases, and what references say. For the 40 learned raagas it also shows how each swara is sung, held or shaken, how widely and how fast, as measured in the recordings by `tools/measure_raagas.mjs`. The page says of each point whether it was measured or comes from a reference.
 - **Melodies to listen to.** The lookup makes its own sounds; no recording is played. `lib/melody.js` draws each swara from how often it follows the two before it in the recordings, and shakes it as often, as widely and as fast as was measured. Only steps found in at least a quarter of the recordings of a raaga are kept. The outline of shakes and slides follows [named examples](https://freesound.org/people/gopalkoduri/packs/9949/) by gopalkoduri on Freesound (CC BY 4.0). The rhythm is invented. For the other 107 raagas the melody only walks along the scale on plain swaras. A melody can be loaded like a recording, for instance to practice against.
@@ -43,7 +43,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | Those 70 after one or two lessons | right first 8 of 17, before 6 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these. Measured before sung phrases were compared |
 | Practice: another singer lined up with the same tala cycle | median distance between the two melodies 16 to 42 cents, once each Sa is accounted for. In 9 of 12 comparisons at least 88% of the sung phrase found its place, in the other three 36% to 72% | 6 varnam recordings in 3 raagas, two singers each, two cycles, each singer as the reference in turn. Nobody has yet practised with it and judged it by ear |
 | Practice: another Sa noticed | 6 of 12, each within 15 cents, and never when Sa was right | the same comparisons, moved by 1.5 to 5 semitones. The threshold was chosen on them |
-| Written swaras right and in order | 59% (tuned on: 59%) | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) against their printed notation, with Sa, raaga and beats given. The settings were tuned on 16 recordings of 4 others. Without the raaga or the beats, 53% over all 28 |
+| Written swaras right and in order | 65%, and 58% without the raaga | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) by six singers against their printed notation, with Sa given. The network learned from other songs by another singer. The settings were tuned on 16 recordings of 4 other varnams, where it gets 63% and 57%. Matching by distance alone, as before the network: 59% and 54% |
+| Sphurita sign | 6 marked in the two clips of it, which have many more; 3 false ones in the other 13 | 15 short clips of named gamakas, one voice. The sign's limits were set on the same clips |
 
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
 
@@ -67,9 +68,9 @@ The phrases, and Arabhi's G3 and N3 sung close to M1 and S, were chosen while lo
 
 Phrases were also tried as printed: twelve raagas of Sangita Sampradaya Pradarsini, with Subbarama Dikshitar's prayogas and sancharis. For the eight of them with recordings, printed phrases found the right one among its relatives in the same family no more often than the plain scale did (53% each), while phrases learned from other recordings did so 94% of the time. Singing hides and adds swaras that print does not show, so the printed ones are only displayed.
 
-The varnams are the [Carnatic Varnam Dataset](https://zenodo.org/records/7726167) (Koduri and others, 2014), used only for testing. Singers also depart from the printed page, so 100% is not possible.
+The varnams are the [Carnatic Varnam Dataset](https://zenodo.org/records/7726167) (Koduri and others, 2014), used only for testing. None of its varnams is in the songs the network learned from. Singers also depart from the printed page, so 100% is not possible.
 
-Labels for held notes, oscillations and slides, and the gamaka signs in the notation, have been checked on made-up melodies only, not against a musician's markings.
+Labels for held notes, oscillations and slides have been checked on made-up melodies only, not against a musician's markings. The gamaka signs in the notation were also tried on the [gamakas pack](https://freesound.org/people/gopalkoduri/packs/9949/) by gopalkoduri on Freesound (CC BY 4.0). Kampitam clips mostly get the kampita sign and jaru clips the jaru signs, but most sphuritams are missed, and nokku, kandimpu, odukkal, orikkai and vali have no sign yet.
 
 ### Made melodies, a check of the program against itself
 
@@ -84,7 +85,7 @@ Sri, Atana, Yadukulakambhoji and Husseni were missed every time, mostly for a cl
 
 ## Files
 
-`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `lookup.js` the raaga lookup, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, `data/` the phrases and what the lookup shows, and `tools/` the scripts that made the models and the measurements. Tests: `node --test test/*.test.mjs`.
+`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `lookup.js` the raaga lookup, `worker.js` the analysis, `net.js` one copy of the FTA-Net model and `reader.js` the network that reads swaras. `lib/` holds the signal processing, `data/` the phrases and what the lookup shows, and `tools/` the scripts that made the models and the measurements. Tests: `node --test test/*.test.mjs`.
 
 ## Licence
 
@@ -95,8 +96,9 @@ The code is under the [MIT License](LICENSE), which allows any use, also commerc
 | `data/saraga-phrases.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial**, credit Saraga, share changes under the same licence |
 | `data/shivkumar-songs.json` | **Non-commercial**, credit Shivkumar Kalyanaraman |
 | `data/lookup-measured.json` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credit the Indian Art Music Raga Recognition Dataset |
-| `models/` | CC BY 4.0 and MIT, see [models/README.md](models/README.md) |
+| `models/notation.onnx`, `models/notation.json` | **Non-commercial**, credit Shivkumar Kalyanaraman: learned from his recordings and notations |
+| `models/`, the rest | CC BY 4.0 and MIT, see [models/README.md](models/README.md) |
 | `fonts/` | SIL Open Font License 1.1, see `fonts/OFL.txt` |
 | `vendor/onnxruntime/` | MIT, by Microsoft, see the notices there |
 
-For commercial use, leave out the two non-commercial files. Where the phrases and songs come from: [data/README.md](data/README.md).
+For commercial use, leave out these non-commercial files. The notation works without its network, by distance alone. Where the phrases and songs come from: [data/README.md](data/README.md).
