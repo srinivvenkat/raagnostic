@@ -106,7 +106,7 @@ Sri, Atana, Yadukulakambhoji and Husseni were missed every time, mostly for a cl
 
 ## Licence
 
-The code is under the [MIT License](LICENSE), which allows any use, also commercial. These files are not MIT:
+The code is under the [MIT License](LICENSE). These files are not MIT:
 
 | Files | Terms |
 | --- | --- |
@@ -119,4 +119,4 @@ The code is under the [MIT License](LICENSE), which allows any use, also commerc
 | `fonts/` | SIL Open Font License 1.1, see `fonts/OFL.txt` |
 | `vendor/onnxruntime/` | MIT, by Microsoft, see the notices there |
 
-For commercial use, leave out these non-commercial files. The notation works without its network, by distance alone. Where the phrases and songs come from: [data/README.md](data/README.md).
+The notation works without its network, by distance alone. Where the phrases and songs come from: [data/README.md](data/README.md).

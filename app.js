@@ -370,3 +370,6 @@ $('tabsteps').hidden = !TABS; $('notabs').hidden = TABS;
 bar(); showSa(); facts();
 if (!ready) $('after').hidden = true;
 if (location.hostname === 'localhost') window.raagnostic = { practice, get state() { return { raw, answer: answer?.slice(0, 5).map(q => [q.raaga.name, +q.share.toFixed(2)]), n, line: line.subarray(0, n), sure, total, busy, sa, guesses, parts, head }; } };
+
+// ---- a link to the terms opens About, where they are ----
+const toTerms = () => { if (location.hash === '#terms') { $('terms').closest('details').open = true; $('terms').scrollIntoView(); } }; addEventListener('hashchange', toTerms); toTerms();
