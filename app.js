@@ -1,6 +1,7 @@
 import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
 import { Raagas, describe, relatives, moments, roles } from './lib/raaga.js';
+import { notation } from './written.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
 const cents = hz => 1200 * Math.log2(hz / BASE), hertz = c => BASE * 2 ** (c / 1200);
@@ -209,8 +210,10 @@ function facts() {
     acts.className = 'acts'; if (!running) for (const p of [...g.list].sort((a, b) => b.b - b.a - a.b + a.a).slice(0, 6).sort((a, b) => a.a - b.a)) { const x = document.createElement('button'), t = p.a * STEP; x.textContent = `${clock(t)}.${Math.floor(t * 10 % 10)}`; x.setAttribute('aria-label', `Play ${g.title} at ${clock(t)}`); x.onclick = () => play(Math.max(0, t - .4), p.b * STEP + .4); acts.append(x); }
     const text = document.createElement('div'); text.append(b, document.createElement('br'), s); li.append(text, acts); return li;
   }));
-  $('none').hidden = shown.length > 0; $('more').hidden = list.length <= 6; $('more').textContent = every ? 'Show fewer' : `Show all ${list.length}`; if (n) $('after').hidden = false; dirty = true;
+  $('none').hidden = shown.length > 0; $('more').hidden = list.length <= 6; $('more').textContent = every ? 'Show fewer' : `Show all ${list.length}`; if (n) $('after').hidden = false; dirty = true; score.update();
 }
+// ---- the notation ----
+const score = notation({ play, pause, now: () => audio.currentTime, get: () => ({ line, parts, job, busy, n: Math.min(n, careful() ? sure : n), sa: sa && cents(sa), raagas: raagas?.raagas, answer: answer?.[0]?.raaga, sure: answer?.[0]?.share >= SURE, running: !!running, playing: !audio.paused }) });
 $('more').onclick = () => { every = !every; facts(); };
 
 // ---- the raaga ----
@@ -312,7 +315,7 @@ function centre() {   // the swara at the marker, or the latest one heard while 
 (function tick() {
   if (!audio.paused) { head = audio.currentTime; if (head >= until) { pause(); until = Infinity; } position(); dirty = true; }
   else if (running) { const to = n * STEP; if (to > head) { head += Math.max(.004, (to - head) * .08); if (head > to) head = to; dirty = true; } }
-  if (dirty) { dirty = false; draw(); } requestAnimationFrame(tick);
+  if (dirty) { dirty = false; draw(); score.follow(head / STEP, !audio.paused); } requestAnimationFrame(tick);
 })();
 let drag = null;
 canvas.onpointerdown = e => { if (!rec || running) return; drag = { x: e.clientX, head, moved: false }; canvas.setPointerCapture(e.pointerId); };

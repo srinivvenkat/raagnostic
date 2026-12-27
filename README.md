@@ -19,6 +19,7 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 - **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
 - **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
+- **Notation.** The melody is read as the raaga's swaras by finding the cheapest path through them, then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
 - **Movements.** A held note stays within 30 cents for at least 80 ms. An oscillation has at least four turning points of similar height. A slide goes one way. Nothing is rounded to the nearest swara.
 
 ## What has been measured
@@ -32,6 +33,7 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 | Raaga, for the 40 learned | right first 67% of the time (29 of 43), in the top three 81% | 43 clips of concerts and albums, first 90 seconds, Sa not given. Used only for testing, and to set how certain the page sounds |
 | Raaga, for the 70 known by scale | right first 14% of the time (5 of 36), in the top three 25% | 36 recordings of the same kind |
 | Those 70 after one or two lessons | right first 7 of 17, before 4 of 17 | the same kind, lessons from other songs in the raaga. The weight of a lesson was chosen on these |
+| Written swaras right and in order | 59% (tuned on: 59%) | 12 solo recordings of 3 varnams (Mohanam, Saveri, Sri) against their printed notation, with Sa, raaga and beats given. The settings were tuned on 16 recordings of 4 others. Without the raaga or the beats, 53% over all 28 |
 
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
 
@@ -39,11 +41,14 @@ The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devaga
 
 On the 40 raagas in turn left out of the training recordings, with Sa given, the right one came first 16% of the time and in the top three 40%, from their scale alone. Before the scale was judged by itself this was 9% and 30%.
 
-Labels for held notes, oscillations and slides have been checked on made-up melodies only, not against a musician's markings.
+
+The varnams are the [Carnatic Varnam Dataset](https://zenodo.org/records/7726167) (Koduri and others, 2014), used only for testing. Singers also depart from the printed page, so 100% is not possible.
+
+Labels for held notes, oscillations and slides, and the gamaka signs in the notation, have been checked on made-up melodies only, not against a musician's markings.
 
 ## Files
 
-`app.js` is the page, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
+`app.js` is the page, `written.js` its notation, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
 
 ## Licence
 

@@ -35,6 +35,12 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:20px;line-
 .pick{display:grid;gap:8px;align-content:start}.pick label{display:flex;gap:10px;align-items:baseline;min-height:44px;padding:9px 14px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;line-height:1.35}.pick label:has(:checked){border-color:var(--ink)}.pick input{accent-color:var(--ink);margin:0}.pick small{display:block;color:var(--soft);font-size:14px}
 #moves{list-style:none;margin:0;padding:0}#moves li{padding:12px 0;border-top:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}#moves li:first-child{border-top:0;padding-top:0}#moves b i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}#moves span{color:var(--soft)}
 #moves .acts button{padding:4px 11px;font-variant-numeric:tabular-nums}
+#written{margin-top:22px;padding-top:20px;border-top:1.5px solid var(--line)}#written label{display:flex;gap:8px;align-items:center;max-width:100%}#written select{max-width:240px}#tapper{margin:12px 0}#tap{min-width:150px;min-height:56px;touch-action:manipulation;font-weight:700}#taphow{margin-bottom:8px}
+#score{list-style:none;margin:14px 0 0;padding:0;max-height:64vh;overflow-y:auto}#score li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:start;padding:8px 0;border-top:1.5px solid var(--line)}#score .from{padding:4px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.sv{display:flex;flex-wrap:wrap;font-size:21px;line-height:1;padding-top:3px;row-gap:4px}.part{display:flex;max-width:100%;flex-wrap:wrap}.beat{display:inline-flex;padding-right:.55em}.bar{align-self:end;padding:0 .6em 9px 0;color:var(--soft);letter-spacing:-.05em}.dash{align-self:end;padding:0 .3em 9px;color:var(--soft)}
+.nt{display:inline-flex;cursor:pointer;border-radius:4px}.nt.lit{background:var(--ink);color:var(--bg)}.lt{position:relative;display:inline-block;min-width:.72em;padding:17px .12em 9px;text-align:center}.lt sub{font-size:.55em;vertical-align:baseline}.lt svg{position:absolute;left:50%;top:0;width:16px;height:10px;margin-left:-8px}
+.lt svg,#signs svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}.dots{stroke-width:2.8!important}.half::before{content:'';position:absolute;inset:13px 0 auto;border-top:1.5px solid}.above::after,.below::after{content:'';position:absolute;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:currentColor}.above::after{top:12px}.half.above::after{top:16px}.below::after{bottom:2px}
+#signs{border:0;margin-top:6px;padding:0}#signs ul{list-style:none;padding:0;margin:0 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 24px}#signs li{display:flex;gap:10px;align-items:center}#signs svg{width:24px;height:15px;flex:none}
 #more{margin-top:12px}#msg{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:light-dark(#fbe3da,#4a251a)}
 details ol{margin:4px 0 12px;padding-left:22px;max-width:72ch}details li{margin:4px 0}details+details{margin-top:0}details{border-top:1.5px solid var(--line);margin-top:28px;padding-top:6px}summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}details p{margin:4px 0 10px;max-width:72ch}details a{color:inherit}
 #bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw);z-index:2}#bar div{display:flex;gap:8px;max-width:1260px;margin:auto}
@@ -58,6 +64,15 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <ul id="legend"><li><i style="background:var(--steady)"></i>Held note</li><li><i style="background:var(--oscillation)"></i>Oscillation (kampita)</li><li><i style="background:var(--slide)"></i>Slide (jaru)</li><li><i style="background:var(--turn);height:2px"></i>Other movement</li></ul></div>
 <div id="side"><svg id="wheel" viewBox="-150 -150 300 300" role="img" aria-label="Time spent on each swara"></svg><p class="note">Longer wedges are swaras held for longer, counting held notes only.</p></div>
 </section>
+<section id="written" aria-labelledby="writtenh"><h2 id="writtenh">Notation</h2>
+<div class="acts"><label>Swaras of <select id="inraaga"></select></label><label>Tala <select id="tala"></select></label><button id="copy" disabled>Copy as text</button></div>
+<div id="tapper" hidden><p class="note" id="taphow"></p><div class="acts"><button id="tap">Tap the beat</button><button id="tapdone" hidden>Done</button><span id="tapped" role="status"></span></div></div>
+<p class="note" id="noscore"></p><ol id="score" aria-label="Written swaras"></ol><p class="note" id="scorehow"></p>
+<details id="signs"><summary>How to read it</summary>
+<p>A small letter is one unit long and a capital is two. A comma adds one unit and a semicolon two. A line above halves the length. A dot above a letter is the upper octave, a dot below the lower. A dash marks a place to divide the phrase, and in a tala the bars close its parts. Without a tala, lengths are only rough.</p>
+<ul><li data-sign="kampita">Kampita, a shake</li><li data-sign="up">Etra jaru, a slide up into the swara</li><li data-sign="down">Irakka jaru, a slide down into it</li><li data-sign="sphurita">Sphurita, repeated with a touch of the swara below</li><li data-sign="pratyaghata">Pratyaghata, repeated with a touch from above</li></ul>
+<p>The signs follow Subbarama Dikshitar's Sangita Sampradaya Pradarsini. Its other signs, such as nokku, ravai, khandippu, vali, odukkal and orikai, are not told apart yet.</p>
+<p>Expect about 4 in 10 swaras to differ from what a book prints. Fast passages and heavy gamakas are the hardest. Choosing the right raaga helps.</p></details></section>
 <div class="rows">
 <section id="sa" aria-labelledby="sah"><h2 id="sah">Sa</h2>
 <div id="sahz">Not found yet</div><p id="sahow">Sa is suggested after a few seconds of music.</p>
@@ -78,7 +93,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <ol><li>Open the site in another tab.</li><li>Here, press <b>Browser tab</b>. Choose that tab in the list, and leave the switch for its sound on.</li><li>Go to the other tab and play a clip. This page keeps listening while you are there.</li><li>Before the next clip, press <b>Start over</b> here, so that Sa is found afresh. The tab stays shared.</li></ol></div>
 <p id="notabs" hidden>This browser cannot share a tab's sound. It works in Chrome, Edge and Opera on a computer. Here, play the clip aloud and use the microphone.</p></details>
 <details><summary>About</summary>
-<p>Raagnostic draws the melody and its gamakas, and names the raaga. It has learned 40 raagas from recordings, and knows 70 more by their scale alone, which is much less certain.</p>
+<p>Raagnostic draws the melody and its gamakas, writes them as swaras, and names the raaga. It has learned 40 raagas from recordings, and knows 70 more by their scale alone, which is much less certain.</p>
 <div id="lessons"><p id="lessonlist"></p><div class="acts"><button id="lessonsave" disabled>Download what it learned from you</button><label class="file">Load a download<input type="file" id="lessonopen" accept=".json,application/json"></label><button id="lessonclear" disabled>Forget it</button></div></div>
 <p>Sound is analysed on this device and never leaves it. A recording is kept in memory, up to 10 minutes, until you start again or close the page.</p>
 <p>Some swaras share a pitch: R2 is also G1, G2 is also R3, D2 is also N1, and N2 is also D3. The first name is shown.</p>
