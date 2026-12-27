@@ -23,6 +23,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 - **Teaching.** When a raaga is wrong or missing, name it yourself. The description of that recording (not its sound) is stored in the browser and moves that raaga's average. It can be downloaded, loaded elsewhere and forgotten, under About.
 - **Notation.** The melody is read as the raaga's swaras by finding the cheapest path through them, then written with small letters, capitals, commas and octave dots, as Carnatic textbooks do. Pauses divide the phrases. With a tala chosen and its beats tapped, it is laid out in cycles with bars. Kampita, etra jaru, irakka jaru, sphurita and pratyaghata get the signs of Subbarama Dikshitar's Sangita Sampradaya Pradarsini.
 - **Practice.** The recording is divided into phrases at its pauses, and long ones on a held note; they can be split, joined and trimmed. You hear a phrase and sing it back, or sing along with headphones, at full, three quarter or half speed. Your voice is moved from your Sa to that of the recording, and to its octave, and drawn over the phrase as you sing. Afterwards the take is lined up with the phrase in time (dynamic time warping, where one step of either may cover at most three of the other, so that a wrong note stays visible). If a take fits much better a few semitones away, the page offers that as your Sa. A reference can be saved in the browser with its sound, melody and phrases. Takes are not saved, and nothing is scored.
+- **Raaga lookup.** For each of the 147 raagas: its scale, parent and chakra, its nearest relatives and what sets them apart, phrases, and what references say. For the 40 learned raagas it also shows how each swara is sung, held or shaken, how widely and how fast, as measured in the recordings by `tools/measure_raagas.mjs`. The page says of each point whether it was measured or comes from a reference.
+- **Melodies to listen to.** The lookup makes its own sounds; no recording is played. `lib/melody.js` draws each swara from how often it follows the two before it in the recordings, and shakes it as often, as widely and as fast as was measured. Only steps found in at least a quarter of the recordings of a raaga are kept. The outline of shakes and slides follows [named examples](https://freesound.org/people/gopalkoduri/packs/9949/) by gopalkoduri on Freesound (CC BY 4.0). The rhythm is invented. For the other 107 raagas the melody only walks along the scale on plain swaras. A melody can be loaded like a recording, for instance to practice against.
 - **Movements.** A held note stays within 30 cents for at least 80 ms. An oscillation has at least four turning points of similar height. A slide goes one way. Nothing is rounded to the nearest swara.
 
 ## What has been measured
@@ -69,9 +71,20 @@ The varnams are the [Carnatic Varnam Dataset](https://zenodo.org/records/7726167
 
 Labels for held notes, oscillations and slides, and the gamaka signs in the notation, have been checked on made-up melodies only, not against a musician's markings.
 
+### Made melodies, a check of the program against itself
+
+`node tools/make_melodies.mjs folder` writes made melodies with the exact swaras, times and gamakas in them, so that the notation and the rest can be checked against a known answer. These scores are kept apart from those above, because the melodies come from the same recordings the raagas were learned from. A good score shows that the program is consistent, not that it is right about real singing.
+
+| `node tools/make_melodies.mjs check`: 90 seconds each, melody and Sa given | right first | in the top three |
+| --- | --- | --- |
+| 40 measured raagas, 5 melodies each | 78% (155 of 200) | 92% (183 of 200) |
+| 70 raagas known by scale, 5 melodies each | 45% (158 of 350) | 93% (327 of 350) |
+
+Atana, Kanada, Sri, Mukhari, Yadukulakambhoji and Husseni were missed every time, mostly for a close relative.
+
 ## Files
 
-`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, `data/` the phrases, and `tools/` the scripts that made the models. Tests: `node --test test/*.test.mjs`.
+`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `lookup.js` the raaga lookup, `worker.js` the analysis and `net.js` one copy of the FTA-Net model. `lib/` holds the signal processing, `data/` the phrases and what the lookup shows, and `tools/` the scripts that made the models and the measurements. Tests: `node --test test/*.test.mjs`.
 
 ## Licence
 
@@ -81,6 +94,7 @@ The code is under the [MIT License](LICENSE), which allows any use, also commerc
 | --- | --- |
 | `data/saraga-phrases.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial**, credit Saraga, share changes under the same licence |
 | `data/shivkumar-songs.json` | **Non-commercial**, credit Shivkumar Kalyanaraman |
+| `data/lookup-measured.json` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credit the Indian Art Music Raga Recognition Dataset |
 | `models/` | CC BY 4.0 and MIT, see [models/README.md](models/README.md) |
 | `fonts/` | SIL Open Font License 1.1, see `fonts/OFL.txt` |
 | `vendor/onnxruntime/` | MIT, by Microsoft, see the notices there |

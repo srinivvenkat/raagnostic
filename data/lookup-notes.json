@@ -1,0 +1,183 @@
+{
+ "about": "What references say about single raagas, in our own words. Each was read in the original on 2026-12-27.",
+ "sources": {
+  "theory": {
+   "name": "Ananth Pattabiraman, Carnatic music theory, Year 2",
+   "link": "https://beautifulnote.com/theory"
+  },
+  "close": {
+   "name": "Karnatik, close raagas",
+   "link": "https://karnatik.com/close.shtml"
+  }
+ },
+ "raagas": {
+  "Mayamalavagaula": [
+   {
+    "source": "theory",
+    "page": 7,
+    "text": "Names G3 and N3 as its jiva swaras, and lists G3 and P as hamsa swaras, a word the book also uses for jiva."
+   }
+  ],
+  "Malahari": [
+   {
+    "source": "theory",
+    "page": 8,
+    "text": "Names S, M1 and D1 as graha swaras, on which it may begin. It leaves little room for a long alapana."
+   }
+  ],
+  "Mohanam": [
+   {
+    "source": "theory",
+    "page": 9,
+    "text": "Names R2, G3 and D2 as its jiva swaras."
+   }
+  ],
+  "Kalyani": [
+   {
+    "source": "theory",
+    "page": 10,
+    "text": "Says that every swara brings out the raaga and takes gamakas."
+   }
+  ],
+  "Sankarabharanam": [
+   {
+    "source": "theory",
+    "page": 11,
+    "text": "Says that every swara brings out the raaga and takes gamakas."
+   }
+  ],
+  "Natakurinji": [
+   {
+    "source": "theory",
+    "page": 12,
+    "text": "G3, M1 and D2 bring out the raaga. N2 is a resting swara (nyasa) and is shaken."
+   }
+  ],
+  "Darbar": [
+   {
+    "source": "theory",
+    "page": 13,
+    "text": "Writes the way down with a drawn-out G2 sung twice: G, G, R S."
+   },
+   {
+    "source": "close",
+    "text": "Stresses G2 twice, as in G, G, R S. Nayaki does not: it has only M G R S or G R S."
+   }
+  ],
+  "Kambhoji": [
+   {
+    "source": "theory",
+    "page": 14,
+    "text": "M1, D2 and N2 bring out the raaga. G3, M1, P and D2 are resting swaras (nyasa). N3 comes in as a visiting swara."
+   }
+  ],
+  "Hamsadhwani": [
+   {
+    "source": "theory",
+    "page": 15,
+    "text": "G3 and N3 bring out the raaga. A phrase may rest on any of its swaras."
+   }
+  ],
+  "Begada": [
+   {
+    "source": "theory",
+    "page": 16,
+    "text": "M1, D2 and N3 bring out the raaga. P and M1 are resting swaras (nyasa)."
+   }
+  ],
+  "Vasantha": [
+   {
+    "source": "theory",
+    "page": 17,
+    "text": "G3, M1, D2 and N3 bring out the raaga. M1 and D2 are resting swaras (nyasa)."
+   }
+  ],
+  "Saveri": [
+   {
+    "source": "theory",
+    "page": 19,
+    "text": "R1, M1 and D1 bring out the raaga. M1, P and D1 are resting swaras (nyasa)."
+   }
+  ],
+  "Sriranjani": [
+   {
+    "source": "theory",
+    "page": 20,
+    "text": "R2, G2, D2 and N2 bring out the raaga. M1 is the resting swara (nyasa)."
+   }
+  ],
+  "Hindolam": [
+   {
+    "source": "theory",
+    "page": 21,
+    "text": "Names D1 and N2 as its jiva swaras, and lists M1 as a hamsa swara, a word the book also uses for jiva."
+   }
+  ],
+  "Nayaki": [
+   {
+    "source": "close",
+    "text": "Has only M G R S or G R S. A stressed double G2, as in G, G, R S, is Darbar."
+   }
+  ],
+  "Bhairavi": [
+   {
+    "source": "close",
+    "text": "P M P M P and P G R S belong to Manji, which has the same swaras, and not to Bhairavi."
+   }
+  ],
+  "Manji": [
+   {
+    "source": "close",
+    "text": "P M P M P and P G R S are found in Manji and not in Bhairavi, which has the same swaras."
+   }
+  ],
+  "Husseni": [
+   {
+    "source": "close",
+    "text": "P N2 D2 N2 is a phrase to know it by."
+   }
+  ],
+  "Arabhi": [
+   {
+    "source": "close",
+    "text": "Often sings N3 on the way down, as in S N D P, which Sama never does. It has no G3 going up."
+   }
+  ],
+  "Sama": [
+   {
+    "source": "close",
+    "text": "Has no N3. S R G S gives it away, because Arabhi has no G3 going up. M D D S and D P D S are also mostly Sama's."
+   }
+  ],
+  "Suddha Dhanyasi": [
+   {
+    "source": "close",
+    "text": "Goes up S G M P N P S. Going up straight, S G M P N S, is Udayaravichandrika to those who keep the two apart."
+   }
+  ],
+  "Sri": [
+   {
+    "source": "close",
+    "text": "Has G2, and D2 in the phrase S N P D N P M. Its R2 is usually still, where that of Madhyamavati is shaken."
+   }
+  ],
+  "Madhyamavati": [
+   {
+    "source": "close",
+    "text": "Its R2 is shaken, where that of Sri is usually still. It has neither G2 nor D2."
+   }
+  ],
+  "Valaji": [
+   {
+    "source": "close",
+    "text": "Has no Ri. Malayamarutham has the same swaras and R1 besides."
+   }
+  ],
+  "Malayamarutham": [
+   {
+    "source": "close",
+    "text": "Has R1 both ways, which Valaji lacks."
+   }
+  ]
+ }
+}
