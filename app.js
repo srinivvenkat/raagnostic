@@ -2,6 +2,7 @@ import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
 import { Raagas, describe, counted, relatives, moments, roles } from './lib/raaga.js';
 import { notation } from './written.js';
+import { rests } from './lib/rests.js';
 import { touched, find } from './lib/phrases.js';
 import { tone, drone, wav } from './lib/sound.js';
 import { practising } from './practice.js';
@@ -16,7 +17,7 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const pitchName = hz => { const m = Math.round(69 + 12 * Math.log2(hz / 440)); return NOTES[m % 12] + (Math.floor(m / 12) - 1); };
 
 let ready = false, running = null, busy = false, fresh = false, rec = null, job = 0, waiting = null;
-let raw = new Float32Array(0), line = new Float32Array(0), n = 0, sure = 0, parts = [], total = 0;   // the melody in cents above 55 Hz every 10 ms; sure: how far it is final
+let raw = new Float32Array(0), line = new Float32Array(0), loud = new Float32Array(0), n = 0, sure = 0, parts = [], total = 0;   // the melody in cents above 55 Hz every 10 ms; sure: how far it is final
 let sa = null, chosen = false, guesses = [], head = 0, range = null;
 
 // ---- the analysis ----
@@ -37,7 +38,8 @@ worker.onmessage = ({ data: m }) => {
 worker.postMessage({ type: 'load' });
 
 function took(m) {
-  const end = m.from + m.hz.length; if (end > raw.length) { const a = new Float32Array(Math.max(6000, 2 * end)).fill(NaN), b = a.slice(); a.set(raw.subarray(0, n)); b.set(line.subarray(0, n)); raw = a; line = b; }
+  const end = m.from + m.hz.length; if (end > raw.length) { const a = new Float32Array(Math.max(6000, 2 * end)).fill(NaN), b = a.slice(), l = new Float32Array(a.length); a.set(raw.subarray(0, n)); b.set(line.subarray(0, n)); l.set(loud.subarray(0, n)); raw = a; line = b; loud = l; }
+  loud.set(m.loud, m.from); changes++;
   for (let i = 0; i < m.hz.length; i++) raw[m.from + i] = m.hz[i] > 0 ? cents(m.hz[i]) : NaN; n = Math.max(n, end); sure = m.sure; total = m.total;
   let from = m.from, quiet = 0; while (from > 0 && quiet < 12) { from--; quiet = raw[from] === raw[from] ? 0 : quiet + 1; }   // read again from the last pause before the change
   if (n - from > 6000 && m.from - from > 3000) from = m.from - 3000;
@@ -46,8 +48,11 @@ function took(m) {
   else if (busy) say(`Following the melody: ${Math.min(99, Math.round(100 * sure / total))}%`);
   if (performance.now() - lastFacts > 900) facts(); dirty = true;
 }
-let lastFacts = 0;
-function clear() { raw = new Float32Array(0); line = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; whole = answer = null; pick = {}; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
+let lastFacts = 0, changes = 0, rested = null;
+function singing() {   // the melody without the tanpura in the singer's pauses
+  const key = [job, n, sa, changes].join(); if (rested?.key !== key) rested = { key, line: sa && loud.length ? rests(line.subarray(0, n), loud, cents(sa)) : line.subarray(0, n) }; return rested.line;
+}
+function clear() { raw = new Float32Array(0); line = new Float32Array(0); loud = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; whole = answer = null; pick = {}; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
 const careful = () => document.querySelector('[name=what]:checked').value === 'careful';
 async function startJob(rate) { busy = true; clear(); await new Promise(r => { waiting = r; worker.postMessage({ type: 'start', rate, careful: careful() }); }); }
 
@@ -219,14 +224,14 @@ function facts() {
   $('none').hidden = shown.length > 0; $('more').hidden = list.length <= 6; $('more').textContent = every ? 'Show fewer' : `Show all ${list.length}`; if (n) $('after').hidden = false; dirty = true; score.update();
 }
 // ---- the notation ----
-const score = notation({ play, pause, now: () => audio.currentTime, get: () => ({ line, parts, job, busy, n: Math.min(n, careful() ? sure : n), sa: sa && cents(sa), raagas: raagas?.raagas, answer: answer?.[0]?.raaga, sure: answer?.[0]?.share >= SURE, running: !!running, playing: !audio.paused }) });
+const score = notation({ play, pause, now: () => audio.currentTime, get: () => ({ line: singing(), parts, job, busy, n: Math.min(n, careful() ? sure : n), sa: sa && cents(sa), raagas: raagas?.raagas, answer: answer?.[0]?.raaga, sure: answer?.[0]?.share >= SURE, running: !!running, playing: !audio.paused }) });
 // ---- practice ----
 const practice = practising({
   worker, openMic, tap, quietContext, humming, fail, pitchName, cents, hertz, base: BASE, score,
-  get: () => ({ rec, line: line.subarray(0, n), parts, sa, job, careful: careful() }), colours: () => colours, quiet: pause, changed: bar,
+  get: () => ({ rec, line: line.subarray(0, n), singing, loud: loud.subarray(0, n), parts, sa, job, careful: careful() }), colours: () => colours, quiet: pause, changed: bar,
   open(r) {   // a saved reference, as it was when it was saved
     pause(); $('msg').hidden = true; $('taught').textContent = ''; document.querySelector(`[name=what][value=${r.careful ? 'careful' : 'quick'}]`).checked = true; chosen = true; sa = r.sa; rec = r.rec; mixed(); clear(); job = -r.id; busy = fresh = false;
-    raw = r.line; line = r.line.slice(); n = sure = total = line.length; parts = read(line); judge(true); showSa(); facts(); if ([...$('inraaga').options].some(o => o.value === r.raaga)) { $('inraaga').value = r.raaga; $('inraaga').onchange(); } say('Ready'); bar();
+    raw = r.line; line = r.line.slice(); loud = r.loud || new Float32Array(0); n = sure = total = line.length; parts = read(line); judge(true); showSa(); facts(); if ([...$('inraaga').options].some(o => o.value === r.raaga)) { $('inraaga').value = r.raaga; $('inraaga').onchange(); } say('Ready'); bar();
   }
 });
 $('practise').onclick = () => practice.enter();

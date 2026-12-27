@@ -18,7 +18,7 @@ export function practising(page) {
 
   // ---- phrases ----
   function enter() {
-    const { rec, line, parts, job } = ref(); page.quiet(); if (rec.phrases?.job !== job) { const cuts = rec.phrases?.saved ? rec.phrases : phrasesOf(line, line.length, parts); rec.phrases = cuts.map(q => ({ a: q.a, b: q.b, takes: [] })); rec.phrases.job = job; }
+    const { rec, singing, parts, job } = ref(); page.quiet(); if (rec.phrases?.job !== job) { const cuts = rec.phrases?.saved ? rec.phrases : phrasesOf(singing(), singing().length, parts); rec.phrases = cuts.map(q => ({ a: q.a, b: q.b, takes: [] })); rec.phrases.job = job; }
     list = rec.phrases; if (!list.length) return page.fail('No phrase long enough to practise was found in this recording.');
     on = true; document.body.classList.add('practising'); $('practice').hidden = $('pbar').hidden = false; $('msg').hidden = true; $('savename').value = rec.name || ''; $('saved').textContent = ''; choose(Math.min(rec.phrases.last || 0, list.length - 1)); showWay(); scrollTo(0, 0); $('practiceh').focus({ preventScroll: true }); tick();
   }
@@ -130,8 +130,8 @@ export function practising(page) {
 
   // ---- saved references ----
   async function keep() {
-    const { rec, line, sa, careful } = ref(), name = $('savename').value.trim() || rec.name || 'Reference'; $('save').disabled = true;
-    try { rec.saved = await shelf.put({ id: rec.saved, name, when: Date.now(), seconds: rec.n / rec.rate, sa, careful, raaga: $('inraaga').value, cuts: list.map(q => [q.a, q.b]) }, rec, line); rec.name = name; $('savename').value = name; $('saved').textContent = 'Saved in this browser.'; } catch (e) { console.error(e); $('saved').textContent = e.name === 'QuotaExceededError' ? 'There is not enough room in this browser to save it.' : 'This browser could not save it.'; }
+    const { rec, line, loud, sa, careful } = ref(), name = $('savename').value.trim() || rec.name || 'Reference'; $('save').disabled = true;
+    try { rec.saved = await shelf.put({ id: rec.saved, name, when: Date.now(), seconds: rec.n / rec.rate, sa, careful, raaga: $('inraaga').value, cuts: list.map(q => [q.a, q.b]) }, rec, line, loud); rec.name = name; $('savename').value = name; $('saved').textContent = 'Saved in this browser.'; } catch (e) { console.error(e); $('saved').textContent = e.name === 'QuotaExceededError' ? 'There is not enough room in this browser to save it.' : 'This browser could not save it.'; }
     $('save').disabled = false; await shelve();
   }
   $('saving').onsubmit = e => { e.preventDefault(); keep(); };
@@ -140,7 +140,7 @@ export function practising(page) {
     $('keptlist').replaceChildren(...kept.map(k => {
       const li = make('li'), open = make('button', 'Practice'), drop = make('button', 'Delete'), text = make('span', k.name), acts = make('div'); text.append(make('small', `${clock(k.seconds)}, ${k.cuts.length} phrases${k.raaga && k.raaga !== '*' ? ', ' + k.raaga : ''}`)); acts.className = 'acts'; open.setAttribute('aria-label', `Practice ${k.name}`); drop.setAttribute('aria-label', `Delete ${k.name}`);
       open.onclick = async () => {
-        open.disabled = true; try { const r = await shelf.get(k.id); const phrases = k.cuts.map(([a, b]) => ({ a, b })); phrases.saved = true; page.open({ ...k, line: r.line, rec: { rate: r.rate, parts: [r.pcm], n: r.pcm.length, saved: k.id, name: k.name, phrases } }); enter(); } catch (e) { console.error(e); page.fail('This reference could not be opened.'); } open.disabled = false;
+        open.disabled = true; try { const r = await shelf.get(k.id); const phrases = k.cuts.map(([a, b]) => ({ a, b })); phrases.saved = true; page.open({ ...k, line: r.line, loud: r.loud, rec: { rate: r.rate, parts: [r.pcm], n: r.pcm.length, saved: k.id, name: k.name, phrases } }); enter(); } catch (e) { console.error(e); page.fail('This reference could not be opened.'); } open.disabled = false;
       };
       drop.onclick = async () => { if (!drop.dataset.sure) { drop.dataset.sure = 1; drop.textContent = 'Press again to delete'; return; } await shelf.drop(k.id).catch(e => console.error(e)); if (ref().rec?.saved === k.id) delete ref().rec.saved; await shelve(); };
       acts.append(open, drop); li.append(text, acts); return li;

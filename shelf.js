@@ -9,8 +9,8 @@ async function smaller(rec) {
   const x = new Float32Array(rec.n); let at = 0; for (const p of rec.parts) { for (let i = 0; i < p.length; i++) x[at + i] = p[i] / 32767; at += p.length; } if (rec.rate <= RATE) return { rate: rec.rate, pcm: Int16Array.from(x, v => v * 32767) };
   const c = new OfflineAudioContext(1, Math.ceil(rec.n / rec.rate * RATE), RATE), b = c.createBuffer(1, rec.n, rec.rate), s = c.createBufferSource(); b.copyToChannel(x, 0); s.buffer = b; s.connect(c.destination); s.start(); const y = (await c.startRendering()).getChannelData(0); return { rate: RATE, pcm: Int16Array.from(y, v => Math.max(-1, Math.min(1, v)) * 32767) };
 }
-export async function put(about, rec, line) {   // gives its id; the sound is written once
-  const db = await open(), known = about.id !== undefined, sound = known ? null : { ...await smaller(rec), line: Float32Array.from(line) }; if (!known) { delete about.id; navigator.storage?.persist?.().catch(() => { }); }
+export async function put(about, rec, line, loud) {   // gives its id; the sound is written once
+  const db = await open(), known = about.id !== undefined, sound = known ? null : { ...await smaller(rec), line: Float32Array.from(line), loud: Float32Array.from(loud) }; if (!known) { delete about.id; navigator.storage?.persist?.().catch(() => { }); }
   const t = db.transaction(['about', 'sound'], 'readwrite'), done = new Promise((yes, no) => { t.oncomplete = yes; t.onabort = t.onerror = () => no(t.error); }); done.catch(() => { });
   const id = await ask(t.objectStore('about').put(about)); if (sound) t.objectStore('sound').put(sound, id); await done; return id;
 }

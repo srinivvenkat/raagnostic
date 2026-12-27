@@ -88,9 +88,12 @@ function best(j, i) {   // the careful line decides what the melody is; where th
   const hz = j.line[i], q = i < j.sketched ? j.sketchAll[i] : 0; return hz && q && Math.abs(Math.log2(q / hz)) < .05 ? q : hz;
 }
 function melody(j, a, b) { return Float32Array.from({ length: b - a }, (_, i) => best(j, a + i)); }
+function loudness(j, a, b) {   // decibels over 30 ms around each step
+  return Float32Array.from({ length: b - a }, (_, i) => { const at = (a + i) * 160 + 80, u = Math.max(0, at - 240), v = Math.min(j.f.n, at + 240); let s = 0; for (let k = u; k < v; k++) s += j.f.x[k] ** 2; return 10 * Math.log10(s / Math.max(1, v - u) + 1e-10); });
+}
 function send(j) {
   const n = j.sketched, from = Math.max(0, Math.min(j.sent || 0, j.careful ? j.lined - WINDOW * 4 : n) - 4), hz = melody(j, from, n); j.sent = j.careful ? Math.min(j.lined, n) : n;
-  postMessage({ type: 'line', id: j.id, from, hz, sure: j.careful ? Math.min(j.lined, n) : n, total: Math.ceil(j.f.n / 160), level: j.level, waiting: j.waiting });
+  postMessage({ type: 'line', id: j.id, from, hz, loud: loudness(j, from, n), sure: j.careful ? Math.min(j.lined, n) : n, total: Math.ceil(j.f.n / 160), level: j.level, waiting: j.waiting });
 }
 function askSa(j, force) {
   if (j.take) return;   // a sung take is compared by the singer's own Sa
