@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, counted, relatives, moments, roles } from '../lib/raaga.js'; import { touched, find, parse, fours } from '../lib/phrases.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { Raagas, describe, counted, relatives, moments, roles, held as stay, beyond, kindred } from '../lib/raaga.js'; import { touched, find, parse, fours } from '../lib/phrases.js';
 const list = JSON.parse(readFileSync(new URL('../lib/raagas.json', import.meta.url))), file = readFileSync(new URL('../models/raaga.bin', import.meta.url)), load = () => new Raagas(file.buffer.slice(file.byteOffset, file.byteOffset + file.length), list);
 const AT = { S: 0, R1: 1, R2: 2, G1: 2, R3: 3, G2: 3, G3: 4, M1: 5, M2: 6, P: 7, D1: 8, D2: 9, N1: 9, D3: 10, N2: 10, N3: 11 }, SA = 1500;
 function sing(raaga, rounds = 4) {   // up and down the scale, 0.4 s a note with short slides
@@ -64,4 +64,20 @@ test('the lessons on file are for raagas known by scale, and name recordings of 
 });
 test('the melody can be cleaned for each Sa before it is judged', () => {
   const R = load(), c = sing(list[at('Kalyani')]), asked = [], guess = [{ hz, share: .5 }, { hz: hz * 1.5, share: .5 }]; const r = R.judge(c, guess, sa => { asked.push(Math.round(sa)); return c; }); assert.deepEqual(asked, [SA, SA + 702]); assert.equal(r.raagas[0].raaga.name, R.judge(c, guess).raagas[0].raaga.name);
+});
+const steps = (raaga, brush, seconds) => {   // up and down a scale, 0.4 s a note; brush: a swara touched for 0.06 s in the middle of every note
+  const c = sing(raaga, 40).subarray(0, seconds * 100); if (brush !== undefined) for (let i = 20; i + 6 < c.length; i += 40) c.fill(SA + 100 * brush, i, i + 6); return c;
+};
+test('a swara counts as held after 0.08 s, in any octave, and not when only brushed', () => {
+  const c = steps(list[at('Hamsadhwani')], 5, 60), s = stay(c, SA); assert.equal(s[5], 0); assert.ok(s[4] > 2 && s[7] > 2); assert.deepEqual([...stay(c.map(v => v + 1200), SA)], [...s]); assert.ok(stay(steps(list[at('Sankarabharanam')], undefined, 60), SA)[5] > 2);
+});
+test('a parent has all the swaras of its child and more', () => {
+  const of = n => list[at(n)]; assert.deepEqual(beyond(of('Hamsadhwani'), of('Sankarabharanam')), [5, 9]); assert.deepEqual(beyond(of('Sankarabharanam'), of('Hamsadhwani')), []); assert.deepEqual(beyond(of('Hamsadhwani'), of('Mohanam')), []); assert.deepEqual(beyond({ name: 'Mine' }, of('Mohanam')), []);
+});
+test('a parent loses support while its extra swaras are not held, more so with time, and a child never does for them', () => {
+  const R = load(), p = at('Sankarabharanam'), h = at('Hamsadhwani'), lost = c => R.unheard(stay(c, SA)), short = lost(steps(list[h], 5, 20)), long = lost(steps(list[h], 5, 120)), own = lost(steps(list[p], undefined, 120)); assert.ok(long[p] > short[p] && short[p] > 0); assert.equal(long[h], 0); assert.equal(own[p], 0); assert.ok(R.unheard(new Float64Array(12)).every(v => v === 0));
+});
+test('the page can say which swaras lie between a parent and its child', () => {
+  const of = n => ({ raaga: list[at(n)], share: .3 }), c = steps(list[at('Hamsadhwani')], 5, 60), a = kindred([of('Hamsadhwani'), of('Todi'), of('Sankarabharanam')], c, SA), b = kindred([of('Sankarabharanam'), of('Hamsadhwani')], c, SA); for (const q of [a, b]) { assert.equal(q.parent.name, 'Sankarabharanam'); assert.equal(q.child.name, 'Hamsadhwani'); assert.deepEqual(q.names, ['M1', 'D2']); assert.ok(q.few); }
+  assert.equal(kindred([of('Sankarabharanam'), of('Hamsadhwani')], steps(list[at('Sankarabharanam')], undefined, 60), SA), null);
 });

@@ -1,6 +1,6 @@
 import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
-import { Raagas, describe, counted, relatives, moments, roles } from './lib/raaga.js';
+import { Raagas, describe, counted, relatives, kindred, moments, roles } from './lib/raaga.js';
 import { notation } from './written.js';
 import { rests } from './lib/rests.js';
 import { touched, find } from './lib/phrases.js';
@@ -267,9 +267,13 @@ function showFamily() {   // the chakra, then the parent raaga; picking one keep
   row('chakras', chakras, pick.chakra, c => `${CHAKRAS[c - 1]} (${c})`, chakraSwaras, c => { pick = { chakra: c }; }); row('parents', parents, pick.mela, m => `${PARENTS[m - 1]} (${m})`, parentSwaras, m => { pick = { chakra: m ? chakraOf(m) : pick.chakra, mela: m }; });
   $('familynote').textContent = pick.chakra || pick.mela ? 'Only raagas of the family picked are shown. Press it again to see all.' : 'The family is easier to tell than the raaga. Pick one you are sure of, and only its raagas are compared.';
 }
+function closer({ parent, child, names, seconds, all, few }, top) {   // a parent raaga has every swara of its child and more
+  const more = names.join(' and '), it = names.length > 1 ? 'they were' : 'it was', long = `held for ${seconds.toFixed(1)} of ${all.toFixed(1)} seconds of held notes`, first = `${parent.name} has every swara of ${child.name}, and ${more} besides.`;
+  return top === parent ? `${child.name} fits too. ${first} So far ${it} only ${long}. If you hear no more of ${names.length > 1 ? 'them' : 'it'}, ${child.name} is the closer fit.` : `${first} Here ${it} ${long}, ${few ? `so ${child.name} is the closer fit` : `so ${parent.name} is still possible`}.`;
+}
 function showKin() {   // neighbours of the first raaga, the swaras that decide, and where to hear them
-  const list = answer && !busy && !running && sa ? relatives(answer) : []; $('near').hidden = !list.length; $('missing').textContent = ''; if (!list.length) return $('kin').replaceChildren();
-  const top = answer[0].raaga.name, heard = line.subarray(0, done());
+  const ready = answer && !busy && !running && sa, list = ready ? relatives(answer) : [], heard = line.subarray(0, done()), pair = ready ? kindred(answer, heard, cents(sa)) : null; $('near').hidden = !list.length && !pair; $('missing').textContent = ''; $('closer').textContent = pair ? closer(pair, answer[0].raaga) : ''; if (!list.length) return $('kin').replaceChildren();
+  const top = answer[0].raaga.name;
   const never = roles(answer[0].raaga, true).map((r, k) => r === 0 && !moments(heard, cents(sa), k).total ? SWARAS[k] : '').filter(Boolean); if (never.length) $('missing').textContent = `${top} uses ${never.join(' and ')}, which was not heard here. That speaks against it.`;
   $('kin').replaceChildren(...list.map(r => {
     const li = document.createElement('li'), p = document.createElement('p'), acts = document.createElement('div'); acts.className = 'acts';

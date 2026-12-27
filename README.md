@@ -100,6 +100,27 @@ Labels for held notes, oscillations and slides have been checked on made-up melo
 
 Sri, Atana, Yadukulakambhoji and Husseni were missed every time, mostly for a close relative.
 
+### Parent and child raagas
+
+A raaga that has all the swaras of another and more (its parent, such as Sankarabharanam to Hamsadhwani) fits whatever is sung in the other. It now loses support when its extra swaras are hardly held: little at first, because a parent may not have reached them yet, and more as the singing goes on. Swaras only touched in a gamaka do not count as held. The strength was chosen on the recordings below.
+
+| Real recordings, Sa not given | Raaga right first, before / after | Child called by a parent's name | Parent called by a child's name |
+|---|---|---|---|
+| 331 clips, the first 20 seconds | 85 / 85 | 33 / 33 | 22 / 23 |
+| The same, 45 seconds | 113 / 114 | 36 / 33 | 15 / 18 |
+| The same, 90 seconds | 149 / 150 | 36 / 32 | 13 / 18 |
+| 162 songs by Shivkumar Kalyanaraman, up to 200 seconds, each left out of what was learned | 49 / 54 | 30 / 25 | 6 / 7 |
+
+The gain is small, and within what chance could give. Made melodies test the rule by itself, for all 176 pairs of a seven-swara raaga and one with fewer swaras in the same melakarta, melody and Sa given. They only show that it does what it should:
+
+| Made melodies, 176 of each | Right first, before / after |
+|---|---|
+| Parent that leaves its extra swaras out for 30 seconds, judged then | 41 / 39 |
+| The same melody, 60 seconds | 80 / 84 |
+| The same melody, 2 minutes | 88 / 90 |
+| Child, 2 minutes | 99 / 127 |
+| Child that brushes the swaras it lacks, in about half of its longer notes, 2 minutes | 70 / 87 |
+
 ### Instruments
 
 28 Creative Commons and public domain recordings on the Internet Archive, mostly veena by Pushpa Srivatsan and guitar by aswinsainarain, with the raaga checked against Karnatik. 200 seconds of each, Sa not given, none used for learning. For the 25 whose raaga the page can name, set to "One voice or instrument": raaga first 17 times, in the top three 21 times. In the 40 raagas learned from recordings it is 14 of 18 and 18 of 18, in the others 3 of 7 and 3 of 7. Set to "Singing with accompaniment" it is 15 and 19 of 25, so an instrument is best read as one voice.
