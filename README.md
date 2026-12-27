@@ -100,6 +100,12 @@ Labels for held notes, oscillations and slides have been checked on made-up melo
 
 Sri, Atana, Yadukulakambhoji and Husseni were missed every time, mostly for a close relative.
 
+### Instruments
+
+28 Creative Commons and public domain recordings on the Internet Archive, mostly veena by Pushpa Srivatsan and guitar by aswinsainarain, with the raaga checked against Karnatik. 200 seconds of each, Sa not given, none used for learning. For the 25 whose raaga the page can name, set to "One voice or instrument": raaga first 17 times, in the top three 21 times. In the 40 raagas learned from recordings it is 14 of 18 and 18 of 18, in the others 3 of 7 and 3 of 7. Set to "Singing with accompaniment" it is 15 and 19 of 25, so an instrument is best read as one voice.
+
+Learning from the 8 recordings in raagas outside the 40 changed nothing on singing (132 of 301 stretches named right before, 132 after), so they are not built in.
+
 ## Files
 
 `app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `lookup.js` the raaga lookup, `worker.js` the analysis, `net.js` one copy of the FTA-Net model and `reader.js` the network that reads swaras. `lib/` holds the signal processing, `data/` the phrases and what the lookup shows, and `tools/` the scripts that made the models and the measurements. Tests: `node --test test/*.test.mjs`.
