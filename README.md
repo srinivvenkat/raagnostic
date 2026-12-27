@@ -75,4 +75,14 @@ Labels for held notes, oscillations and slides, and the gamaka signs in the nota
 
 ## Licence
 
-MIT, except `data/saraga-phrases.json`, which is CC BY-NC-SA 4.0 (see [data/README.md](data/README.md)). The models and fonts have their own licences: see [models/README.md](models/README.md), `fonts/OFL.txt` and `vendor/onnxruntime/`.
+The code is under the [MIT License](LICENSE), which allows any use, also commercial. These files are not MIT:
+
+| Files | Terms |
+| --- | --- |
+| `data/saraga-phrases.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial**, credit Saraga, share changes under the same licence |
+| `data/shivkumar-songs.json` | **Non-commercial**, credit Shivkumar Kalyanaraman |
+| `models/` | CC BY 4.0 and MIT, see [models/README.md](models/README.md) |
+| `fonts/` | SIL Open Font License 1.1, see `fonts/OFL.txt` |
+| `vendor/onnxruntime/` | MIT, by Microsoft, see the notices there |
+
+For commercial use, leave out the two non-commercial files. Where the phrases and songs come from: [data/README.md](data/README.md).
