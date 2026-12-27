@@ -1,5 +1,6 @@
 import { clean, read, swara, SWARAS, STEP } from './lib/notes.js';
 import { demo } from './lib/demo.js';
+import { Raagas, describe } from './lib/raaga.js';
 
 const $ = id => document.getElementById(id), KEEP = 600, BASE = 55, TABS = 'CaptureController' in window && !!navigator.mediaDevices?.getDisplayMedia;
 const cents = hz => 1200 * Math.log2(hz / BASE), hertz = c => BASE * 2 ** (c / 1200);
@@ -21,8 +22,8 @@ worker.onmessage = ({ data: m }) => {
   if (m.type === 'hummed') hummed(m.hz);
   if (m.id !== job || !rec) return;
   if (m.type === 'line') took(m);
-  if (m.type === 'sa') { guesses = m.list; if (!chosen) sa = guesses[0]?.hz || null; showSa(); facts(); }
-  if (m.type === 'done') { busy = false; say('Ready'); facts(); bar(); }
+  if (m.type === 'sa') { heardSa = m.list; judge(m.final); showSa(); facts(); }
+  if (m.type === 'done') { busy = false; say('Ready'); facts(); showAnswer(); bar(); }
 };
 worker.postMessage({ type: 'load' });
 
@@ -37,7 +38,7 @@ function took(m) {
   if (performance.now() - lastFacts > 900) facts(); dirty = true;
 }
 let lastFacts = 0;
-function clear() { raw = new Float32Array(0); line = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; if (!chosen) { sa = null; guesses = []; } facts(); showSa(); dirty = true; }
+function clear() { raw = new Float32Array(0); line = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; answer = null; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
 const careful = () => document.querySelector('[name=what]:checked').value === 'careful';
 async function startJob(rate) { busy = true; clear(); await new Promise(r => { waiting = r; worker.postMessage({ type: 'start', rate, careful: careful() }); }); }
 
@@ -81,7 +82,7 @@ function quietContext() { try { return new AudioContext({ sinkId: { type: 'none'
 async function listen(open, kind, why) {
   pause(); $('msg').hidden = true; let ctx, stream;
   try {
-    stream = await open(); ctx = quietContext(); await ctx.resume(); chosen = false; rec = { rate: ctx.sampleRate, parts: [], n: 0 }; mixed(); await startJob(ctx.sampleRate);
+    stream = await open(); ctx = quietContext(); await ctx.resume(); chosen = false; rec = { rate: ctx.sampleRate, parts: [], n: 0 }; $('taught').textContent = ''; mixed(); await startJob(ctx.sampleRate);
     running = { ctx, stream, kind }; await tap(ctx, ctx.createMediaStreamSource(stream), hear); say('Listening');
     stream.getAudioTracks()[0].onended = () => stop(kind === 'tab' ? '' : 'Another app took the microphone, or it was disconnected. Everything up to that point is kept.'); fresh = false; stayAwake(); bar();
   } catch (e) { stream?.getTracks().forEach(t => t.stop()); ctx?.close(); running = null; if (ctx) { busy = false; rec = null; bar(); } const t = why(e); if (t) fail(t); }
@@ -104,7 +105,7 @@ async function analyse() {   // the whole recording, faster than it plays where 
   for (const p of r.parts) { const x = new Float32Array(p.length); for (let i = 0; i < p.length; i++) x[i] = p[i] / 32767; worker.postMessage({ type: 'audio', x }, [x.buffer]); }
   worker.postMessage({ type: 'end' });
 }
-function take(x, rate) { chosen = false; rec = { rate, parts: [], n: 0 }; const end = Math.min(x.length, KEEP * rate); for (let i = 0; i < end; i += rate) keep(x.subarray(i, Math.min(end, i + rate))); mixed(); return analyse(); }
+function take(x, rate) { chosen = false; $('taught').textContent = ''; rec = { rate, parts: [], n: 0 }; const end = Math.min(x.length, KEEP * rate); for (let i = 0; i < end; i += rate) keep(x.subarray(i, Math.min(end, i + rate))); mixed(); return analyse(); }
 $('open').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; pause(); $('msg').hidden = true; say('Opening the file');
   try {
@@ -153,12 +154,12 @@ $('half').onclick = () => { const h = $('half').ariaPressed !== 'true'; $('half'
 
 // ---- Sa ----
 for (let m = 40; m <= 64; m++) $('pitch').append(new Option(`${NOTES[m % 12]}${Math.floor(m / 12) - 1}`, m)); $('pitch').prepend(new Option('Choose a pitch', '')); $('pitch').value = '';
-function setSa(hz) { sa = hz; chosen = true; $('sahow').dataset.note = ''; showSa(); facts(); dirty = true; }
+function setSa(hz) { sa = hz; chosen = true; judge(true); showSa(); facts(); dirty = true; }
 function showSa() {
   $('sahz').textContent = sa ? `${pitchName(sa)}, ${sa.toFixed(1)} Hz` : 'Not found yet';
   const close = guesses[1] && guesses[1].share > .4 * guesses[0].share;
   $('sahow').textContent = chosen ? 'Set by you.' : !sa ? 'Sa is suggested after a few seconds of music, or set it yourself.' : close ? 'A close call. Compare the suggestions by ear.' : 'Suggested from the drone and the held notes. Check it by ear.';
-  $('guesses').replaceChildren(...guesses.map(g => { const b = document.createElement('button'), mine = sa && Math.abs(1200 * Math.log2(g.hz / sa)) < 15; b.textContent = `${pitchName(g.hz)}, ${g.hz.toFixed(0)} Hz`; b.ariaPressed = !!mine; b.onclick = () => { setSa(g.hz); tone(); }; return b; }));
+  $('guesses').replaceChildren(...guesses.slice(0, 3).map(g => { const b = document.createElement('button'), mine = sa && Math.abs(1200 * Math.log2(g.hz / sa)) < 15; b.textContent = `${pitchName(g.hz)}, ${g.hz.toFixed(0)} Hz`; b.ariaPressed = !!mine; b.onclick = () => { setSa(g.hz); tone(); }; return b; }));
   for (const id of ['hearsa', 'down', 'up']) $(id).disabled = !sa; const m = sa ? Math.round(69 + 12 * Math.log2(sa / 440)) : ''; $('pitch').value = m >= 40 && m <= 64 ? m : ''; dirty = true;
 }
 let speaker = null;
@@ -211,6 +212,45 @@ function facts() {
   $('none').hidden = shown.length > 0; $('more').hidden = list.length <= 6; $('more').textContent = every ? 'Show fewer' : `Show all ${list.length}`; if (n) $('after').hidden = false; dirty = true;
 }
 $('more').onclick = () => { every = !every; facts(); };
+
+// ---- the raaga ----
+let raagas = null, answer = null, heardSa = [], lessons = [];
+const ENOUGH = 15, SURE = .6, LESSONS = 'raagnostic-lessons';   // seconds of melody before an answer; share for a plain answer
+Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json())]).then(([b, list]) => {
+  raagas = new Raagas(b, list); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true);
+}).catch(e => { console.error(e); fail('The raaga model could not be loaded, so raagas will not be named. The rest works.'); });
+const sung = () => { let k = 0; for (let i = 0; i < done(); i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => careful() ? Math.min(sure, n) : n;
+function judge(force) {   // the raaga and Sa are weighed together, unless Sa was set by hand
+  const list = chosen && sa ? [{ hz: sa, share: 1 }] : heardSa; if (!raagas || !list.length) { if (!chosen) { guesses = heardSa; sa = guesses[0]?.hz || null; } return showAnswer(); }
+  if (sung() < ENOUGH) { answer = null; if (!chosen) { guesses = heardSa; sa = guesses[0].hz; } return showAnswer(); }
+  const r = raagas.judge(line.subarray(0, done()), list); answer = r.raagas; if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
+}
+function showAnswer() {
+  $('answer').hidden = !rec && !answer; if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
+  const [a, b] = answer, plain = a.share >= SURE, close = !plain && a.share + b.share >= SURE, early = busy || running; $('fix').hidden = early || !$('teach').hidden;
+  $('verdict').textContent = (plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
+  const row = (t, up) => { const s = document.createElement('span'); s.textContent = `${up} ${t}`; return s; }; $('scale').replaceChildren(...(a.raaga.up ? [row(a.raaga.up, close ? `${a.raaga.name} up:` : 'Up:'), row(a.raaga.down, close ? `${a.raaga.name} down:` : 'Down:')] : []), ...(close && b.raaga.up ? [row(b.raaga.up, `${b.raaga.name} up:`), row(b.raaga.down, `${b.raaga.name} down:`)] : []));
+  $('links').replaceChildren(...(close ? [a, b] : [a]).filter(q => q.raaga.surabhi).map(q => { const l = document.createElement('a'); l.href = `https://www.ragasurabhi.com/carnatic-music/raga/raga--${q.raaga.surabhi}.html`; l.target = '_blank'; l.rel = 'noopener'; l.textContent = `Compare with ${q.raaga.name} on Raga Surabhi`; return l; }));
+  $('rivals').replaceChildren(...answer.slice(0, 4).map(q => { const li = document.createElement('li'), t = document.createElement('span'), w = document.createElement('div'), i = document.createElement('i'), p = document.createElement('span'); t.textContent = q.raaga.name + (q.raaga.known || q.raaga.taught ? '' : ' (by scale)'); i.style.width = `${Math.max(2, 100 * q.share)}%`; w.append(i); p.textContent = `${Math.round(100 * q.share)}%`; li.append(t, w, p); return li; }));
+  const also = answer.filter(q => !q.raaga.known && !q.raaga.taught && !answer.slice(0, 4).includes(q)).slice(0, 3); $('byscale').textContent = plain ? '' : `Raagas it knows only by scale that also fit: ${also.map(q => q.raaga.name).join(', ')}.`;
+}
+const pack = e => { const top = Math.max(...e.x), b = Uint8Array.from(e.x, v => Math.round(255 * v / top)); let s = ''; for (const v of b) s += String.fromCharCode(v); return { name: e.name, seconds: e.seconds, top, x: btoa(s) }; };
+const unpack = e => { const s = atob(e.x); if (s.length !== 3720 || typeof e.name !== 'string' || !(e.top > 0)) throw new Error('not a lesson'); return { name: e.name.slice(0, 60), seconds: +e.seconds || 0, x: Float64Array.from(s, c => c.charCodeAt(0) / 255 * e.top) }; };
+function learn() {
+  raagas.teach(lessons); const by = new Map(); for (const e of lessons) by.set(e.name, (by.get(e.name) || 0) + 1);
+  $('lessonlist').textContent = lessons.length ? `Learned from you: ${[...by].map(([k, v]) => `${k} (${v})`).join(', ')}.` : 'It has not learned any raaga from you yet. After a recording, use Name it yourself.'; $('lessonsave').disabled = $('lessonclear').disabled = !lessons.length;
+}
+function keepLessons() { try { localStorage.setItem(LESSONS, JSON.stringify(lessons.map(pack))); return true; } catch { return false; } }
+$('wrong').onclick = () => { $('teach').hidden = false; $('fix').hidden = true; $('taught').textContent = ''; $('teachname').value = ''; $('teachname').focus(); };
+$('teachno').onclick = () => { $('teach').hidden = true; showAnswer(); };
+$('teach').onsubmit = e => {
+  e.preventDefault(); const typed = $('teachname').value.trim(); if (!typed || !answer || !sa) return; const same = raagas.raagas.find(r => r.name.toLowerCase() === typed.toLowerCase()), name = same?.name || typed;
+  lessons.push({ name, seconds: Math.round(sung()), x: describe(line.subarray(0, done()), cents(sa)) }); const kept = keepLessons(); learn(); $('teach').hidden = true; judge(true); showSa(); facts();
+  $('taught').textContent = `Learned as ${name}.` + (kept ? '' : ' This browser could not store it, so it lasts until the page is closed.');
+};
+$('lessonsave').onclick = () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify({ format: 'raagnostic lessons', lessons: lessons.map(pack) })], { type: 'application/json' })); a.href = u; a.download = 'raagnostic-lessons.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+$('lessonopen').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const more = JSON.parse(await f.text()).lessons.map(unpack), have = new Set(lessons.map(q => JSON.stringify(pack(q)))); lessons.push(...more.filter(q => !have.has(JSON.stringify(pack(q))))); keepLessons(); learn(); judge(true); } catch { fail('That file does not hold anything Raagnostic has learned.'); } };
+$('lessonclear').onclick = () => { if ($('lessonclear').dataset.sure) { lessons = []; keepLessons(); learn(); judge(true); delete $('lessonclear').dataset.sure; $('lessonclear').textContent = 'Forget it'; } else { $('lessonclear').dataset.sure = 1; $('lessonclear').textContent = 'Press again to forget all'; } };
 
 // ---- the curve ----
 const canvas = $('curve'), g = canvas.getContext('2d'), probe = document.createElement('i'); document.body.append(probe); probe.hidden = true;
@@ -271,4 +311,4 @@ canvas.onkeydown = e => { if (!rec || running) return; const by = { ArrowLeft: -
 $('tabsteps').hidden = !TABS; $('notabs').hidden = TABS;
 bar(); showSa(); facts();
 if (!ready) $('after').hidden = true;
-if (location.hostname === 'localhost') window.raagnostic = { get state() { return { raw, n, sure, total, busy, sa, guesses, parts, head }; } };
+if (location.hostname === 'localhost') window.raagnostic = { get state() { return { raw, answer: answer?.slice(0, 5).map(q => [q.raaga.name, +q.share.toFixed(2)]), n, sure, total, busy, sa, guesses, parts, head }; } };

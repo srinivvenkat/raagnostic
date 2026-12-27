@@ -96,7 +96,7 @@ function askSa(j, force) {
   const now = j.f.n / FAST; if (!force && (now < 4 || now - j.ask < Math.max(2, now / 20))) return; j.ask = now;
   const n = j.careful ? Math.min(j.lined, j.sketched) : j.sketched, cents = Float64Array.from({ length: n }, (_, i) => { const h = best(j, i); return h > 0 ? 1200 * Math.log2(h / 55) : NaN; });
   let held = 0; for (const c of cents) if (c === c) held++; if (held < 100 && !j.drone.frames) return;
-  postMessage({ type: 'sa', id: j.id, list: candidates(j.drone, cents), seconds: now, final: !!force });
+  postMessage({ type: 'sa', id: j.id, list: candidates(j.drone, cents, 5), seconds: now, final: !!force });
 }
 async function pump() {
   if (busy) return; busy = true;
