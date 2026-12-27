@@ -92,6 +92,10 @@ async function stop(note) {
   const r = running; if (!r) return; running = null; r.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); r.lock?.release?.(); worker.postMessage({ type: 'end' });
   head = 0; say('Following the melody'); if (note) fail(note); bar(); dirty = true; await r.ctx.close().catch(() => { });
 }
+$('over').onclick = async () => {   // a new clip on the same microphone or tab
+  const r = running; if (!r) return; running = null; $('msg').hidden = true; chosen = false; rec = { rate: r.ctx.sampleRate, parts: [], n: 0 }; mixed(); $('over').disabled = true; await startJob(r.ctx.sampleRate); $('over').disabled = false;
+  if (!r.stream.getAudioTracks().some(t => t.readyState === 'live')) { r.ctx.close(); rec = null; busy = false; return bar(); } running = r; say('Listening'); bar();
+};
 $('listen').onclick = () => running ? stop() : listen(openMic, 'microphone', e => e.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it for this site in your browser settings, then try again. Open file works without it.' : e.name === 'NotFoundError' ? 'No microphone was found on this device.' : 'Could not start listening: ' + e.message);
 $('tab').onclick = () => listen(openTab, 'tab', e => e.name === 'NotAllowedError' ? '' : e.name === 'NoSound' ? 'No sound was shared. Choose a browser tab, and leave the switch for its sound on.' : 'Could not listen to the tab: ' + e.message);
 
@@ -116,7 +120,7 @@ function say(t) { if ($('state').textContent !== t) $('state').textContent = t; 
 function fail(t) { $('msg').textContent = t; $('msg').hidden = false; $('msg').scrollIntoView({ block: 'nearest' }); }
 function bar() {
   const has = !!rec && !running, choose = !running && (!has || fresh), show = (id, on) => { $(id).hidden = !on; };
-  show('play', has && !fresh); show('again', has && !fresh); show('back', has && fresh); show('tab', choose && TABS); show('listen', !!running || choose); show('openl', choose); show('demo', choose); show('track', has); show('after', has || n > 0);
+  show('play', has && !fresh); show('again', has && !fresh); show('back', has && fresh); show('tab', choose && TABS); show('listen', !!running || choose); show('openl', choose); show('over', !!running); show('demo', choose); show('track', has); show('after', has || n > 0);
   $('listen').textContent = running ? 'Stop' : ready ? 'Microphone' : 'Loading'; for (const id of ['listen', 'tab', 'open', 'demo']) $(id).disabled = !ready;
   for (const i of document.querySelectorAll('[name=what]')) i.disabled = !!running; $('mixer').hidden = !has; $('mline').disabled = busy; $('hum').disabled = !ready || !!running; if (has) { $('seek').max = length(); position(); } showSa();
 }
@@ -264,6 +268,7 @@ canvas.onpointerdown = e => { if (!rec || running) return; drag = { x: e.clientX
 canvas.onpointermove = e => { if (drag) { if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true; if (drag.moved) { hover = null; seek(drag.head - (e.clientX - drag.x) / (W - GUTTER) * span()); } } else if (e.pointerType === 'mouse') { hover = e.offsetX; dirty = true; } };
 canvas.onpointerup = e => { if (drag && !drag.moved) seek(x2t(e.offsetX)); drag = null; }; canvas.onpointercancel = () => { drag = null; }; canvas.onpointerleave = () => { hover = null; dirty = true; };
 canvas.onkeydown = e => { if (!rec || running) return; const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { seek(head + by); e.preventDefault(); } if (e.key === ' ') { $('play').click(); e.preventDefault(); } };
+$('tabsteps').hidden = !TABS; $('notabs').hidden = TABS;
 bar(); showSa(); facts();
 if (!ready) $('after').hidden = true;
 if (location.hostname === 'localhost') window.raagnostic = { get state() { return { raw, n, sure, total, busy, sa, guesses, parts, head }; } };

@@ -32,7 +32,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:700;font-size:20px;line-
 #moves{list-style:none;margin:0;padding:0}#moves li{padding:12px 0;border-top:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}#moves li:first-child{border-top:0;padding-top:0}#moves b i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}#moves span{color:var(--soft)}
 #moves .acts button{padding:4px 11px;font-variant-numeric:tabular-nums}
 #more{margin-top:12px}#msg{margin:0 0 14px;padding:12px 14px;border-radius:8px;background:light-dark(#fbe3da,#4a251a)}
-details{border-top:1.5px solid var(--line);margin-top:28px;padding-top:6px}summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}details p{margin:4px 0 10px;max-width:72ch}details a{color:inherit}
+details ol{margin:4px 0 12px;padding-left:22px;max-width:72ch}details li{margin:4px 0}details+details{margin-top:0}details{border-top:1.5px solid var(--line);margin-top:28px;padding-top:6px}summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}details p{margin:4px 0 10px;max-width:72ch}details a{color:inherit}
 #bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);padding:12px max(16px,3vw);z-index:2}#bar div{display:flex;gap:8px;max-width:1260px;margin:auto}
 #bar button,#bar .file{flex:1;min-height:52px;font-weight:500;padding:6px;display:grid;place-content:center;text-align:center;line-height:1.15}#bar .main{flex:1.5;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700;font-size:18px}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
@@ -62,6 +62,10 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <section id="mixer"><h2>Play back</h2><div class="acts" role="group" aria-label="What to play"><button id="mrec" aria-pressed="true">Recording</button><button id="mline" aria-pressed="false">Melody found</button><button id="msa" aria-pressed="false">Sa drone</button></div><div class="acts"><button id="half" aria-pressed="false">Half speed</button></div>
 <p class="note">Play the melody found on its own, or over the recording, to hear whether it is right.</p></section>
 </div>
+<details id="tabhelp"><summary>Listen to another tab</summary>
+<div id="tabsteps"><p>This works for any site that plays in the browser, such as <a href="https://www.ragasurabhi.com/" target="_blank" rel="noopener">Raga Surabhi</a> or YouTube.</p>
+<ol><li>Open the site in another tab.</li><li>Here, press <b>Browser tab</b>. Choose that tab in the list, and leave the switch for its sound on.</li><li>Go to the other tab and play a clip. This page keeps listening while you are there.</li><li>Before the next clip, press <b>Start over</b> here, so that Sa is found afresh. The tab stays shared.</li></ol></div>
+<p id="notabs" hidden>This browser cannot share a tab's sound. It works in Chrome, Edge and Opera on a computer. Here, play the clip aloud and use the microphone.</p></details>
 <details><summary>About</summary>
 <p>Raagnostic draws the melody and its gamakas. It does not name the raaga yet.</p>
 <p>Sound is analysed on this device and never leaves it. A recording is kept in memory, up to 10 minutes, until you start again or close the page.</p>
@@ -69,6 +73,6 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 <p><label>Microphone <select id="mic"><option value="">Automatic: avoids Bluetooth</option></select></label></p>
 <p class="note">Made by Srini Venkatramanan. Melody of accompanied singing: FTA-Net trained on Carnatic music by Plaja-Roglans and others (TISMIR 2023), <a href="https://zenodo.org/records/13981708">weights</a> under CC BY 4.0, converted to half precision. Solo melody: SwiftF0 by Lars Nieradzik, MIT licence. Models run on ONNX Runtime by Microsoft, MIT licence. Typeface: Familjen Grotesk, SIL Open Font License 1.1.</p></details>
 </main>
-<div id="bar"><div><button id="play" class="main" hidden>Play</button><button id="tab" hidden>Browser tab</button><button id="listen" class="main" disabled>Loading</button><label class="file" id="openl">Open file<input type="file" id="open" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.flac,.opus" disabled></label><button id="demo" disabled>Demo</button><button id="again" hidden>New recording</button><button id="back" hidden>Back</button></div></div>
+<div id="bar"><div><button id="play" class="main" hidden>Play</button><button id="tab" hidden>Browser tab</button><button id="listen" class="main" disabled>Loading</button><button id="over" hidden>Start over</button><label class="file" id="openl">Open file<input type="file" id="open" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.flac,.opus" disabled></label><button id="demo" disabled>Demo</button><button id="again" hidden>New recording</button><button id="back" hidden>Back</button></div></div>
 <script type="module" src="app.js"></script>
 </body></html>
