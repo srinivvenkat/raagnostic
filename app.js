@@ -235,11 +235,11 @@ const lookup = lookingUp({ $, pause, free: () => ready && !running && !busy, sin
 $('more').onclick = () => { every = !every; facts(); };
 
 // ---- the raaga ----
-let raagas = null, whole = null, answer = null, pick = {},   // whole: all raagas; answer: those of the family picked
+let raagas = null, begun = new Set(), whole = null, answer = null, pick = {},   // begun: recordings it learned from beforehand; whole: all raagas; answer: those of the family picked
    heardSa = [], lessons = [];
 const ENOUGH = 15, SURE = .7, LESSONS = 'raagnostic-lessons';   // seconds of melody before an answer; share for a plain answer
-Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json())]).then(([b, list]) => {
-  raagas = new Raagas(b, list); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true); songs.ready(); lookup.ready(list);
+Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json()), fetch('data/shivkumar-lessons.json').then(r => r.json()).catch(e => { console.error(e); return { raagas: [] }; })]).then(([b, list, first]) => {
+  raagas = new Raagas(b, list); raagas.prepare(first.raagas.map(e => ({ ...unpack(e), songs: e.songs }))); begun = new Set(first.raagas.flatMap(e => e.songs)); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true); songs.ready(); lookup.ready(list);
 }).catch(e => { console.error(e); fail('The raaga model could not be loaded, so raagas will not be named. The rest works.'); });
 const sung = () => { let k = 0; for (let i = 0, to = done(); i < to; i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => careful() ? Math.min(sure, n) : n;
 function judge(force) {   // the raaga and Sa are weighed together, unless Sa was set by hand
@@ -253,8 +253,8 @@ function showAnswer() {
   $('verdict').textContent = (family ? `Within ${family}, the closest is` : plain ? 'This sounds like' : close ? 'A close call between two' : 'Not sure. The closest is') + (early ? ', so far' : ''); $('raaga').className = plain ? '' : 'unsure'; $('raaga').textContent = close ? `${a.raaga.name} or ${b.raaga.name}` : a.raaga.name;
   const row = (t, up) => { const s = document.createElement('span'); s.textContent = `${up} ${t}`; return s; }; $('scale').replaceChildren(...(a.raaga.up ? [row(a.raaga.up, close ? `${a.raaga.name} up:` : 'Up:'), row(a.raaga.down, close ? `${a.raaga.name} down:` : 'Down:')] : []), ...(close && b.raaga.up ? [row(b.raaga.up, `${b.raaga.name} up:`), row(b.raaga.down, `${b.raaga.name} down:`)] : []));
   $('links').replaceChildren(...(close ? [a, b] : [a]).filter(q => q.raaga.up).map(q => { const l = document.createElement('a'); l.href = lookup.link(q.raaga.name); l.textContent = `Learn about ${q.raaga.name}`; return l; }), ...(close ? [a, b] : [a]).filter(q => q.raaga.surabhi).map(q => { const l = document.createElement('a'); l.href = `https://www.ragasurabhi.com/carnatic-music/raga/raga--${q.raaga.surabhi}.html`; l.target = '_blank'; l.rel = 'noopener'; l.textContent = `Compare with ${q.raaga.name} on Raga Surabhi`; return l; }));
-  $('rivals').replaceChildren(...answer.slice(0, 4).map(q => { const li = document.createElement('li'), t = document.createElement('span'), w = document.createElement('div'), i = document.createElement('i'), p = document.createElement('span'); t.textContent = q.raaga.name + (q.raaga.known || q.raaga.taught ? '' : ' (by scale)'); i.style.width = `${Math.max(2, 100 * q.share)}%`; w.append(i); p.textContent = `${Math.round(100 * q.share)}%`; li.append(t, w, p); return li; }));
-  const also = answer.filter(q => !q.raaga.known && !q.raaga.taught && !answer.slice(0, 4).includes(q)).slice(0, 3); $('byscale').textContent = plain ? '' : `Raagas it knows only by scale that also fit: ${also.map(q => q.raaga.name).join(', ')}.`;
+  $('rivals').replaceChildren(...answer.slice(0, 4).map(q => { const li = document.createElement('li'), t = document.createElement('span'), w = document.createElement('div'), i = document.createElement('i'), p = document.createElement('span'); t.textContent = q.raaga.name + (q.raaga.known || q.raaga.taught || q.raaga.learned ? '' : ' (by scale)'); i.style.width = `${Math.max(2, 100 * q.share)}%`; w.append(i); p.textContent = `${Math.round(100 * q.share)}%`; li.append(t, w, p); return li; }));
+  const also = answer.filter(q => !q.raaga.known && !q.raaga.taught && !q.raaga.learned && !answer.slice(0, 4).includes(q)).slice(0, 3); $('byscale').textContent = plain ? '' : `Raagas it knows only by scale that also fit: ${also.map(q => q.raaga.name).join(', ')}.`;
 }
 function showFamily() {   // the chakra, then the parent raaga; picking one keeps only its raagas
   $('family').hidden = !whole || busy || !!running; if ($('family').hidden) return; const { chakras, parents } = families(whole, pick);
@@ -291,7 +291,7 @@ function keepLessons() { try { localStorage.setItem(LESSONS, JSON.stringify(less
 function teach(name) {   // what was heard, as a recording in this raaga; says whether the browser could store it
   const heard = line.subarray(0, done()), at = cents(sa); lessons.push({ name, seconds: Math.round(sung()), x: describe(heard, at), fours: counted(touched(heard, at)) }); const kept = keepLessons(); learn(); judge(true); showSa(); facts(); return kept;
 }
-const songs = learningSongs({ $, fail, state: () => ({ rec, idle: !!rec && !busy && !running, seconds: sung(), ranked: whole, raagas: raagas?.raagas, lessons }), teach: name => {
+const songs = learningSongs({ $, fail, state: () => ({ rec, idle: !!rec && !busy && !running, seconds: sung(), ranked: whole, raagas: raagas?.raagas, lessons, begun }), teach: name => {
   const best = whole.find(q => q.raaga.name === name); if (best && !chosen) sa = best.hz; return teach(name);   // the label also says which Sa fits
 } });
 $('wrong').onclick = () => { $('teach').hidden = false; $('fix').hidden = true; $('taught').textContent = ''; $('teachname').value = ''; $('teachname').focus(); };
