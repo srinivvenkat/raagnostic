@@ -54,3 +54,11 @@ test('phrases on file use the swaras of their raaga', () => {
   for (const name in marked) assert.ok(at(name) >= 0, name); for (const name in JSON.parse(readFileSync(new URL('../data/pradarsini-phrases.json', import.meta.url))).raagas) assert.ok(at(name) >= 0, name); assert.deepEqual(Object.keys(load().phrases), Object.keys(own));
 });
 test('Arabhi is judged as it sounds, but shown as it is written', () => { const r = list[at('Arabhi')]; assert.equal(roles(r)[4], 2); assert.equal(roles(r, true)[4], 3); assert.equal(roles(r, true)[11], 3); });
+test('songs learned beforehand move a raaga known by scale, and only that one', () => {
+  const R = load(), k = at('Hamsadhwani'), c = sing(list[k]), x = describe(c, SA), t = touched(c, SA), before = R.scores(x), said = R.phrased(t), kalyani = at('Kalyani'), song = name => ({ name, songs: ['a.mp3', 'b.mp3'], x, fours: counted(t).map(([key, n]) => [key, 50 * n]) });
+  R.prepare([song('Hamsadhwani'), song('Kalyani')]); const after = R.scores(x), now = R.phrased(t); assert.ok(after[k] > before[k] && now[k] > said[k]); assert.ok(Math.abs(after[kalyani] - before[kalyani]) < 1e-9); assert.equal(now[kalyani], said[kalyani]); assert.equal(R.raagas[k].learned, 2); assert.equal(R.raagas[kalyani].learned, 0);
+  R.teach([{ name: 'Hamsadhwani', x }]); assert.equal(R.raagas[k].taught, 1); R.teach([]); assert.ok(Math.abs(R.scores(x)[k] - after[k]) < 1e-9);
+});
+test('the lessons on file are for raagas known by scale, and name recordings of the archive', () => {
+  const { raagas } = JSON.parse(readFileSync(new URL('../data/shivkumar-lessons.json', import.meta.url))); assert.equal(raagas.length, 51); for (const e of raagas) { const r = list[at(e.name)]; assert.ok(r && !r.dataset && !r.rare, e.name); assert.ok(e.songs.length && e.songs.every(s => s.endsWith('.mp3'))); assert.equal(Buffer.from(e.x, 'base64').length, 3720); }
+});

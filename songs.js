@@ -4,11 +4,11 @@ const DONE = 'raagnostic-songs', TESTS = 'raagnostic-tests', TESTING = 'raagnost
 const kept = (key, none) => { try { return JSON.parse(localStorage.getItem(key)) ?? none; } catch { return none; } }, keep = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; } };
 const TH = ['first', 'second', 'third'], nth = k => TH[k] || `${k + 1}${(k + 1) % 100 > 10 && (k + 1) % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][(k + 1) % 10] || 'th'}`;
 
-// app: { $, state() → { rec, idle, seconds, ranked, raagas, lessons }, teach(name) → whether it could be stored, fail(message) }
+// app: { $, state() → { rec, idle, seconds, ranked, raagas, lessons, begun }, teach(name) → whether it could be stored, fail(message) }
 export function learningSongs({ $, state, teach, fail }) {
   let lists = { shivkumar: [], own: kept(OWN, []) }, learnt = kept(DONE, {}), tests = kept(TESTS, {}), song = null, used = null, said = '';
   $('songtest').checked = kept(TESTING, false) === true; const testing = () => $('songtest').checked, done = () => testing() ? tests : learnt;   // songs only tested are counted apart, and teach nothing
-  const source = () => lists[$('songsource').value] || [], named = (list, raagas = state().raagas) => { const by = new Map(); return list.map(s => { if (!by.has(s.raaga)) by.set(s.raaga, same(s.raaga, raagas)?.name || s.raaga); return { ...s, raaga: by.get(s.raaga) }; }); };
+  const fresh = s => !state().begun.has(s.link.split('/').pop()), source = () => (lists[$('songsource').value] || []).filter(fresh), named = (list, raagas = state().raagas) => { const by = new Map(); return list.map(s => { if (!by.has(s.raaga)) by.set(s.raaga, same(s.raaga, raagas)?.name || s.raaga); return { ...s, raaga: by.get(s.raaga) }; }); };
   fetch('data/shivkumar-songs.json').then(r => r.json()).then(d => { lists.shivkumar = d.songs.map(([title, raaga, file]) => ({ title, raaga, link: d.base + file })); fill(); }).catch(e => console.error(e));
   function fill() {   // the lists and the raagas in them
     if (!state().raagas) return; const own = $('songsource').querySelector('[value=own]'); own.disabled = !lists.own.length; own.textContent = lists.own.length ? `Your list (${lists.own.length})` : 'Your list'; if (own.disabled) $('songsource').value = 'shivkumar';
@@ -39,5 +39,5 @@ export function learningSongs({ $, state, teach, fail }) {
   };
   $('songforget').onclick = () => { if (testing()) keep(TESTS, tests = {}); else keep(DONE, learnt = {}); said = ''; score(); show(); };
   return { show, ready: fill, opened(name) {   // a downloaded recording of a listed song says which song it is
-    const s = lists.shivkumar.find(s => s.link.endsWith('/' + name)); if (s) choose(named([s])[0]); } };
+    const s = lists.shivkumar.find(s => s.link.endsWith('/' + name)); if (s && fresh(s)) choose(named([s])[0]); } };
 }

@@ -16,7 +16,7 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 
 - **Melody.** For singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
 - **Sa.** Pitches that keep sounding (the drone) and the notes held steady are scored together. The three best candidates are offered. Sa can be changed, nudged by 10 cents, or hummed.
-- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Every four swaras touched in a row are compared with how the 40 raagas are sung, and for the other 70 with what their scale leads one to expect. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
+- **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. 51 of those 70 were then moved towards one to seven songs each, sung by Shivkumar Kalyanaraman, and are held back less the more songs there were. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Every four swaras touched in a row are compared with how the 40 raagas are sung, and for the other 70 with what their scale leads one to expect. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
 - **Narrowing down.** The shares of the raagas are added up by chakra (Ri, Ga, Ma) and by parent melakarta (Dha, Ni). Picking a family you are sure of leaves only its raagas to compare.
 - **Typical phrases.** Where phrases of the raaga are on file, the page plays them where it heard them, and lists those marked by musicians in Saraga and those Subbarama Dikshitar gives in Sangita Sampradaya Pradarsini (1904).
 - **What sets it apart.** The page lists raagas that differ from its answer by one or two swaras, and plays the moments where those swaras are touched, so that you can decide by ear.
@@ -50,6 +50,22 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
 
 The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devagandhari, Dhanyasi, Gaula, Harikambhoji, Husseni, Kalyani, Kamas, Kambhoji, Kanada, Kapi, Kedaragaula, Kharaharapriya, Madhyamavati, Mayamalavagaula, Mohanam, Mukhari, Natakurinji, Nattai, Pantuvarali, Purvikalyani, Ritigaula, Sahana, Sama, Sankarabharanam, Saveri, Senchurutti, Shanmukhapriya, Sindhubhairavi, Sri, Sriranjani, Surati, Todi, Varali, Yadukulakambhoji.
+
+### Learning from Shivkumar Kalyanaraman's songs
+
+111 songs in 51 of the raagas known by scale, about three minutes of each, were learned beforehand. All the clips below are by other musicians, 90 seconds long, with Sa not given. How far a raaga moves and how much it is held back were chosen on the first two sets. The third was fetched and scored once, after that, and nothing was learned from it. The numbers in the table above are from before these songs.
+
+| Right first / in the top three | Without the songs | With them |
+|---|---|---|
+| The 139 clips above | 66 / 84 | 69 / 88 |
+| of these, the 51 raagas (56 clips) | 15 / 27 | 25 / 32 |
+| of these, the 40 learned raagas (71) | 48 / 53 | 42 / 52 |
+| 102 excerpts of older concerts | 33 / 49 | 37 / 58 |
+| **House concerts in Mysore, 60 songs by singers** | 21 / 34 | 26 / 36 |
+| of these, the 51 raagas (23) | 3 / 9 | 7 / 11 |
+| of these, the 40 learned raagas (29) | 18 / 24 | 19 / 24 |
+
+A stretch of 89 tracks was fetched from the house concerts. In 25 of them the page found less than 15 seconds of singing, mostly in instrumental solos and older tapes, so it would not have answered. The other 4 are played on instruments. Raagas are as the uploader named them.
 
 ### Learning song by song
 
@@ -96,6 +112,7 @@ The code is under the [MIT License](LICENSE), which allows any use, also commerc
 | --- | --- |
 | `data/saraga-phrases.json` | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): **non-commercial**, credit Saraga, share changes under the same licence |
 | `data/shivkumar-songs.json` | **Non-commercial**, credit Shivkumar Kalyanaraman |
+| `data/shivkumar-lessons.json` | **Non-commercial**, credit Shivkumar Kalyanaraman: learned from his recordings |
 | `data/lookup-measured.json` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credit the Indian Art Music Raga Recognition Dataset |
 | `models/notation.onnx`, `models/notation.json` | **Non-commercial**, credit Shivkumar Kalyanaraman: learned from his recordings and notations |
 | `models/`, the rest | CC BY 4.0 and MIT, see [models/README.md](models/README.md) |
