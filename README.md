@@ -77,10 +77,10 @@ Labels for held notes, oscillations and slides, and the gamaka signs in the nota
 
 | `node tools/make_melodies.mjs check`: 90 seconds each, melody and Sa given | right first | in the top three |
 | --- | --- | --- |
-| 40 measured raagas, 5 melodies each | 78% (155 of 200) | 92% (183 of 200) |
+| 40 measured raagas, 5 melodies each | 80% (159 of 200) | 93% (186 of 200) |
 | 70 raagas known by scale, 5 melodies each | 45% (158 of 350) | 93% (327 of 350) |
 
-Atana, Kanada, Sri, Mukhari, Yadukulakambhoji and Husseni were missed every time, mostly for a close relative.
+Sri, Atana, Yadukulakambhoji and Husseni were missed every time, mostly for a close relative.
 
 ## Files
 
