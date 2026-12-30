@@ -66,7 +66,9 @@ No film songs with a written-out melody were at hand, so these stand in for them
 | Orchestras (Orchset) | 57 before, 63 now | 28% / 95% | 6% / 36%, or 60% if the octave does not count | 8 / 10 |
 | Carnatic singing (Saraga Carnatic Melody Synth) | 15 | 90% / 90% | 86% / 86% | 9 / 8 |
 
-The settings were tuned on 4 or 5 of the singers, both band songs and 13 of the orchestra clips. The clips not tuned on score the same. RMVPE may have learned from MIR-1K itself, so expect less on other songs. In a singer's pauses the page now follows whatever leads, which these numbers do not count as a mistake or a success. The kind of music was right for all 21 songs of the first two rows and none of the 15 Carnatic clips was taken for film music. It has not been scored on real film songs.
+The settings were tuned on 4 or 5 of the singers, both band songs and 13 of the orchestra clips. The clips not tuned on score the same. RMVPE may have learned from MIR-1K itself, so expect less on other songs. In a singer's pauses the page now follows whatever leads, which these numbers do not count as a mistake or a success. The kind of music was right for all 21 songs of the first two rows and none of the 15 Carnatic clips was taken for film music.
+
+Five Tamil film songs from the 1940s to 1965, one minute each, were tried afterwards, without a written melody to compare with. **All five were taken for Carnatic music**, because their arrangements are sparse and follow the voice. The page then behaves as before, and says to choose Film or light music. With that chosen, a melody is found 91% of the time instead of 68%, with 28 breaks a minute instead of 38, and the added parts are mostly interludes. Newer film songs, with chords and a bass, are not tested.
 
 ### Learning from Shivkumar Kalyanaraman's songs
 

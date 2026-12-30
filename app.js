@@ -53,7 +53,7 @@ function singing() {   // the melody without the tanpura in the singer's pauses
   const key = [job, n, sa, changes].join(); if (rested?.key !== key) rested = { key, line: sa && loud.length ? rests(line.subarray(0, n), loud, cents(sa)) : line.subarray(0, n) }; return rested.line;
 }
 function clear() { raw = new Float32Array(0); line = new Float32Array(0); loud = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; whole = answer = null; pick = {}; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
-const asked = () => document.querySelector('[name=what]:checked').value, KINDS = { careful: 'Heard as Carnatic music with accompaniment.', quick: 'Heard as one voice or instrument.', film: 'Heard as film or light music.' }; let what = null, fetching = 0;   // what: the kind of music the analysis went by
+const asked = () => document.querySelector('[name=what]:checked').value, KINDS = { careful: 'Heard as Carnatic music with accompaniment. If this is a film song, choose Film or light music, because older ones are often mistaken for Carnatic music.', quick: 'Heard as one voice or instrument.', film: 'Heard as film or light music.' }; let what = null, fetching = 0;   // what: the kind of music the analysis went by
 function heardKind() { $('heard').textContent = fetching ? `Getting the film music model, ${fetching}%. This is needed once.` : asked() === 'auto' && what ? KINDS[what] : ''; }
 async function startJob(rate) { busy = true; clear(); what = null; heardKind(); await new Promise(r => { waiting = r; worker.postMessage({ type: 'start', rate, kind: asked() }); }); }
 
