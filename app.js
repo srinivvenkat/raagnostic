@@ -21,10 +21,10 @@ let raw = new Float32Array(0), line = new Float32Array(0), loud = new Float32Arr
 let sa = null, chosen = false, guesses = [], head = 0, range = null;
 
 // ---- the analysis ----
-const worker = new Worker('worker.js', { type: 'module' }), got = {}, ALL = 18.3e6;
+const worker = new Worker('worker.js', { type: 'module' }), got = {}, ALL = 18.6e6, FILM = 16.4e6;
 worker.onerror = () => fail('The analysis could not start in this browser. A recent Chrome, Edge, Firefox or Safari is needed.');
 worker.onmessage = ({ data: m }) => {
-  if (m.type === 'progress') { got[m.file] = m.bytes; if (!ready) say(`Loading ${Math.min(99, Math.round(100 * Object.values(got).reduce((a, b) => a + b) / ALL))}%`); }
+  if (m.type === 'progress') { got[m.file] = m.bytes; if (m.file === 'models/rmvpe-small.onnx') { fetching = m.bytes < FILM ? Math.min(99, Math.round(100 * m.bytes / FILM)) : 0; heardKind(); } else if (!ready) say(`Loading ${Math.min(99, Math.round(100 * Object.values(got).reduce((a, b) => a + b) / ALL))}%`); }
   if (m.type === 'loaded') { ready = true; say('Ready'); bar(); }
   if (m.type === 'started' && m.take || practice.takes(m.id)) return practice.heard(m);
   if (m.type === 'started') { job = m.id; waiting?.(); waiting = null; }
@@ -40,7 +40,7 @@ worker.postMessage({ type: 'load' });
 function took(m) {
   const end = m.from + m.hz.length; if (end > raw.length) { const a = new Float32Array(Math.max(6000, 2 * end)).fill(NaN), b = a.slice(), l = new Float32Array(a.length); a.set(raw.subarray(0, n)); b.set(line.subarray(0, n)); l.set(loud.subarray(0, n)); raw = a; line = b; loud = l; }
   loud.set(m.loud, m.from); changes++;
-  for (let i = 0; i < m.hz.length; i++) raw[m.from + i] = m.hz[i] > 0 ? cents(m.hz[i]) : NaN; n = Math.max(n, end); sure = m.sure; total = m.total;
+  for (let i = 0; i < m.hz.length; i++) raw[m.from + i] = m.hz[i] > 0 ? cents(m.hz[i]) : NaN; n = Math.max(n, end); sure = m.sure; total = m.total; if (m.kind !== what) { what = m.kind; heardKind(); }
   let from = m.from, quiet = 0; while (from > 0 && quiet < 12) { from--; quiet = raw[from] === raw[from] ? 0 : quiet + 1; }   // read again from the last pause before the change
   if (n - from > 6000 && m.from - from > 3000) from = m.from - 3000;
   const part = clean(raw.subarray(from, n)); line.set(part, from); parts = parts.filter(p => p.b <= from); for (const p of read(part)) { p.a += from; p.b += from; parts.push(p); }
@@ -53,8 +53,9 @@ function singing() {   // the melody without the tanpura in the singer's pauses
   const key = [job, n, sa, changes].join(); if (rested?.key !== key) rested = { key, line: sa && loud.length ? rests(line.subarray(0, n), loud, cents(sa)) : line.subarray(0, n) }; return rested.line;
 }
 function clear() { raw = new Float32Array(0); line = new Float32Array(0); loud = new Float32Array(0); n = sure = total = 0; parts = []; range = null; head = 0; whole = answer = null; pick = {}; heardSa = []; if (!chosen) { sa = null; guesses = []; } showAnswer(); facts(); showSa(); dirty = true; }
-const careful = () => document.querySelector('[name=what]:checked').value === 'careful';
-async function startJob(rate) { busy = true; clear(); await new Promise(r => { waiting = r; worker.postMessage({ type: 'start', rate, careful: careful() }); }); }
+const asked = () => document.querySelector('[name=what]:checked').value, KINDS = { careful: 'Heard as Carnatic music with accompaniment.', quick: 'Heard as one voice or instrument.', film: 'Heard as film or light music.' }; let what = null, fetching = 0;   // what: the kind of music the analysis went by
+function heardKind() { $('heard').textContent = fetching ? `Getting the film music model, ${fetching}%. This is needed once.` : asked() === 'auto' && what ? KINDS[what] : ''; }
+async function startJob(rate) { busy = true; clear(); what = null; heardKind(); await new Promise(r => { waiting = r; worker.postMessage({ type: 'start', rate, kind: asked() }); }); }
 
 // ---- sound in: the microphone and tab code follows Chorde ----
 const TAP = `registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}process(i){const c=i[0];if(c.length){for(let k=0;k<c[0].length;k++){let v=0;for(const h of c)v+=h[k];this.b[this.n++]=v/c.length;if(this.n===2048){this.port.postMessage(this.b);this.b=new Float32Array(2048);this.n=0}}}return true}})`;
@@ -146,7 +147,7 @@ const audio = new Audio(), on = { rec: true, line: false, sa: false }; audio.pre
 function mixed() { pause(); if (audio.src) URL.revokeObjectURL(audio.src); audio.removeAttribute('src'); made = ''; }
 function mix() {
   const rate = rec.rate, y = new Float32Array(rec.n); if (on.rec) { let at = 0; for (const p of rec.parts) { for (let i = 0; i < p.length; i++) y[at + i] = p[i] / 32767; at += p.length; } let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); const g = (on.line || on.sa ? .55 : .9) / Math.max(.02, top); for (let i = 0; i < y.length; i++) y[i] *= g; }
-  if (on.line) tone(y, line.subarray(0, n), rate, BASE); if (on.sa && sa) drone(y, sa, rate); return wav(y, rate);
+  if (on.line) tone(y, line.subarray(0, n), rate, BASE); if (on.sa && sa) drone(y, sa, rate); let peak = 0; for (const v of y) peak = Math.max(peak, Math.abs(v)); if (peak > .95) for (let i = 0; i < y.length; i++) y[i] *= .95 / peak; return wav(y, rate);   // the sum must not go over full scale, or it crackles
 }
 async function play(from = head, to = Infinity) {
   const want = [on.rec, on.line && n + ':' + sure, on.sa && sa].join(), turn = ++making; until = to;
@@ -204,7 +205,7 @@ $('wheel').append(el('circle', { r: 122, fill: 'none', stroke: 'var(--line)' }),
 const wedge = (i, r) => { const a = i * Math.PI / 6 - Math.PI / 2, w = Math.PI / 12 - .02, p = (q, t) => `${(q * Math.cos(t)).toFixed(1)} ${(q * Math.sin(t)).toFixed(1)}`; return `M${p(46, a - w)}L${p(r, a - w)}A${r} ${r} 0 0 1 ${p(r, a + w)}L${p(46, a + w)}A46 46 0 0 0 ${p(46, a - w)}Z`; };
 let every = false;
 function facts() {
-  lastFacts = performance.now(); const time = new Float64Array(12), off = sa ? cents(sa) : 0, done = careful() ? sure : n;
+  lastFacts = performance.now(); const time = new Float64Array(12), off = sa ? cents(sa) : 0, done = Math.min(sure, n);
   if (sa) for (const p of parts) if (p.kind === 'steady' && p.b <= done + 1) { const s = swara(p.centre - off); time[SWARAS.indexOf(s.name)] += (p.b - p.a) * STEP; }
   const top = Math.max(1, ...time); time.forEach((t, i) => { wheel[i].firstChild.setAttribute('d', t ? wedge(i, Math.sqrt(46 ** 2 + (120 ** 2 - 46 ** 2) * t / top)) : ''); wheel[i].dataset.t = t; });
   $('wheel').setAttribute('aria-label', 'Seconds held on each swara: ' + (SWARAS.map((s, i) => time[i] >= .1 ? `${s} ${time[i].toFixed(1)}` : '').filter(Boolean).join(', ') || 'none yet'));
@@ -224,13 +225,13 @@ function facts() {
   $('none').hidden = shown.length > 0; $('more').hidden = list.length <= 6; $('more').textContent = every ? 'Show fewer' : `Show all ${list.length}`; if (n) $('after').hidden = false; dirty = true; score.update();
 }
 // ---- the notation ----
-const score = notation({ play, pause, now: () => audio.currentTime, get: () => ({ line: singing(), parts, job, busy, n: Math.min(n, careful() ? sure : n), sa: sa && cents(sa), raagas: raagas?.raagas, answer: answer?.[0]?.raaga, sure: answer?.[0]?.share >= SURE, running: !!running, playing: !audio.paused }) });
+const score = notation({ play, pause, now: () => audio.currentTime, get: () => ({ line: singing(), parts, job, busy, n: Math.min(n, sure), sa: sa && cents(sa), raagas: raagas?.raagas, answer: answer?.[0]?.raaga, sure: answer?.[0]?.share >= SURE, running: !!running, playing: !audio.paused }) });
 // ---- practice ----
 const practice = practising({
   worker, openMic, tap, quietContext, humming, fail, pitchName, cents, hertz, base: BASE, score,
-  get: () => ({ rec, line: line.subarray(0, n), singing, loud: loud.subarray(0, n), parts, sa, job, careful: careful() }), colours: () => colours, quiet: pause, changed: bar,
+  get: () => ({ rec, line: line.subarray(0, n), singing, loud: loud.subarray(0, n), parts, sa, job, what: what || 'careful' }), colours: () => colours, quiet: pause, changed: bar,
   open(r) {   // a saved reference, as it was when it was saved
-    pause(); $('msg').hidden = true; $('taught').textContent = ''; document.querySelector(`[name=what][value=${r.careful ? 'careful' : 'quick'}]`).checked = true; chosen = true; sa = r.sa; rec = r.rec; mixed(); clear(); job = -r.id; busy = fresh = false;
+    pause(); $('msg').hidden = true; $('taught').textContent = ''; what = r.what || (r.careful ? 'careful' : 'quick'); document.querySelector(`[name=what][value=${what}]`).checked = true; heardKind(); chosen = true; sa = r.sa; rec = r.rec; mixed(); clear(); job = -r.id; busy = fresh = false;
     raw = r.line; line = r.line.slice(); loud = r.loud || new Float32Array(0); n = sure = total = line.length; parts = read(line); judge(true); showSa(); facts(); if ([...$('inraaga').options].some(o => o.value === r.raaga)) { $('inraaga').value = r.raaga; $('inraaga').onchange(); } say('Ready'); bar();
   }
 });
@@ -246,11 +247,11 @@ const ENOUGH = 15, SURE = .7, LESSONS = 'raagnostic-lessons';   // seconds of me
 Promise.all([fetch('models/raaga.bin').then(r => r.arrayBuffer()), fetch('lib/raagas.json').then(r => r.json()), fetch('data/shivkumar-lessons.json').then(r => r.json()).catch(e => { console.error(e); return { raagas: [] }; })]).then(([b, list, first]) => {
   raagas = new Raagas(b, list); raagas.prepare(first.raagas.map(e => ({ ...unpack(e), songs: e.songs }))); begun = new Set(first.raagas.flatMap(e => e.songs)); $('names').replaceChildren(...list.map(r => new Option(r.name))); try { lessons = JSON.parse(localStorage.getItem(LESSONS) || '[]').map(unpack); } catch { lessons = []; } learn(); judge(true); songs.ready(); lookup.ready(list);
 }).catch(e => { console.error(e); fail('The raaga model could not be loaded, so raagas will not be named. The rest works.'); });
-const sung = () => { let k = 0; for (let i = 0, to = done(); i < to; i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => careful() ? Math.min(sure, n) : n;
+const sung = () => { let k = 0; for (let i = 0, to = done(); i < to; i++) if (line[i] === line[i]) k++; return k * STEP; }, done = () => Math.min(sure, n);
 function judge(force) {   // the raaga and Sa are weighed together, unless Sa was set by hand
   const list = chosen && sa ? [{ hz: sa, share: 1 }] : heardSa; if (!raagas || !list.length) { if (!chosen) { guesses = heardSa; sa = guesses[0]?.hz || null; } return showAnswer(); }
   if (sung() < ENOUGH) { whole = answer = null; if (!chosen) { guesses = heardSa; sa = guesses[0].hz; } return showAnswer(); }
-  const heard = line.subarray(0, done()), r = raagas.judge(heard, list, loud.length && !careful() ? at => rests(heard, loud, at) : undefined); whole = r.raagas; answer = narrow(whole, pick); if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
+  const heard = line.subarray(0, done()), r = raagas.judge(heard, list, loud.length && what === 'quick' ? at => rests(heard, loud, at) : undefined); whole = r.raagas; answer = narrow(whole, pick); if (!chosen) { guesses = r.guesses; const now = guesses.find(g => sa && Math.abs(cents(g.hz) - cents(sa)) < 40); sa = !force && now && now.share > .6 * guesses[0].share ? now.hz : guesses[0].hz; } showAnswer();
 }
 function showAnswer() {
   songs.show();   $('answer').hidden = !rec && !answer; showFamily(); showKin(); showPhrases(); if (!answer) { $('verdict').textContent = 'Raaga'; $('raaga').className = 'unsure'; $('raaga').textContent = !rec ? '' : busy || running ? 'Listening for the raaga' : 'Too little melody to name a raaga'; $('scale').replaceChildren(); $('links').replaceChildren(); $('rivals').replaceChildren(); $('byscale').textContent = rec ? `An answer needs about ${ENOUGH} seconds of singing or playing, and gets better up to two minutes.` : ''; $('fix').hidden = true; return; }
@@ -340,7 +341,7 @@ function draw() {
   }
   g.save(); g.beginPath(); g.rect(GUTTER, 0, W - GUTTER, H); g.clip(); g.textAlign = 'center'; g.fillStyle = colours.soft; const end = running ? Infinity : length();
   if (rec) for (let t = Math.max(0, Math.ceil(t0)); t <= t0 + span() && t <= end; t++) if (t % 2 === 0) g.fillText(clock(t), X(t / STEP), H - 10);
-  const a = Math.max(0, Math.floor(t0 / STEP)), b = Math.min(n, Math.ceil((t0 + span()) / STEP) + 1), final = careful() && busy ? sure : n;
+  const a = Math.max(0, Math.floor(t0 / STEP)), b = Math.min(n, Math.ceil((t0 + span()) / STEP) + 1), final = busy ? sure : n;
   const trace = (from, to) => { g.beginPath(); let pen = false; for (let i = Math.max(a, from); i < Math.min(b, to); i++) { const c = line[i]; if (c !== c) { pen = false; continue; } if (pen && Math.abs(c - line[i - 1]) < 350) g.lineTo(X(i), Y(c)); else g.moveTo(X(i), Y(c)); pen = true; } g.stroke(); };
   for (const p of parts) if (p.kind === 'oscillation' && p.b > a && p.a < b) { g.globalAlpha = p.b > final ? .05 : .12; g.fillStyle = colours.oscillation; g.fillRect(X(p.a), Y(p.high), X(p.b) - X(p.a), Y(p.low) - Y(p.high)); }
   g.strokeStyle = colours.turn; g.lineWidth = 1.8; g.globalAlpha = .4; trace(final, n); g.globalAlpha = 1; trace(0, final);

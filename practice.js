@@ -89,7 +89,7 @@ export function practising(page) {
       await page.tap(r.ctx, r.ctx.createMediaStreamSource(r.stream), x => fed(r, x)); if (!live()) return shut(r); r.stream.getAudioTracks()[0].onended = () => { if (live()) { if (r.phase === 'sing') finish(); else stopAll(); page.fail('Another app took the microphone, or it was disconnected.'); } };
       const { line } = ref(); r.first = q.a; while (r.first < q.b && line[r.first] !== line[r.first]) r.first++;   // where the reference begins to sound
       if (!r.along) { r.phase = 'listen'; status('Listen'); show(); if (!await hearRef() || !live()) { if (live()) stopAll(); return; } await wait(ECHO); if (!live()) return; }
-      page.worker.postMessage({ type: 'start', rate: r.rate, careful: false, take: true }); r.feeding = true; r.since = performance.now(); if (way.drone) droneOn();
+      page.worker.postMessage({ type: 'start', rate: r.rate, kind: 'quick', take: true }); r.feeding = true; r.since = performance.now(); if (way.drone) droneOn();
       if (!r.along) { r.phase = 'wait'; head = q.a; status('Now sing it'); show(); return; }
       r.phase = 'lead'; status('Get ready'); show(); const blob = phraseSound(); await wait(LEAD * 1000); if (!live()) return; r.first = q.a;
       const played = sound(blob, r.speed, t => q.a + t / STEP); audio.onplaying = () => { audio.onplaying = null; if (!live() || r.start !== null) return; r.start = Math.max(0, now(r) - audio.currentTime / r.speed / STEP); r.phase = 'sing'; status('Sing'); show(); };
@@ -130,8 +130,8 @@ export function practising(page) {
 
   // ---- saved references ----
   async function keep() {
-    const { rec, line, loud, sa, careful } = ref(), name = $('savename').value.trim() || rec.name || 'Reference'; $('save').disabled = true;
-    try { rec.saved = await shelf.put({ id: rec.saved, name, when: Date.now(), seconds: rec.n / rec.rate, sa, careful, raaga: $('inraaga').value, cuts: list.map(q => [q.a, q.b]) }, rec, line, loud); rec.name = name; $('savename').value = name; $('saved').textContent = 'Saved in this browser.'; } catch (e) { console.error(e); $('saved').textContent = e.name === 'QuotaExceededError' ? 'There is not enough room in this browser to save it.' : 'This browser could not save it.'; }
+    const { rec, line, loud, sa, what } = ref(), name = $('savename').value.trim() || rec.name || 'Reference'; $('save').disabled = true;
+    try { rec.saved = await shelf.put({ id: rec.saved, name, when: Date.now(), seconds: rec.n / rec.rate, sa, what, raaga: $('inraaga').value, cuts: list.map(q => [q.a, q.b]) }, rec, line, loud); rec.name = name; $('savename').value = name; $('saved').textContent = 'Saved in this browser.'; } catch (e) { console.error(e); $('saved').textContent = e.name === 'QuotaExceededError' ? 'There is not enough room in this browser to save it.' : 'This browser could not save it.'; }
     $('save').disabled = false; await shelve();
   }
   $('saving').onsubmit = e => { e.preventDefault(); keep(); };

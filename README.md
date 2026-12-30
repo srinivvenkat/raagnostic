@@ -16,7 +16,9 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 
 ## How it works
 
-- **Melody.** For singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
+- **What kind of music.** One voice or instrument, Carnatic music with accompaniment, or film and light music: the page tells them apart by how many pitch classes sound together besides the two commonest (a drone leaves few, chords and a bass leave more), and by how sure the one-voice model is. It decides after 8 seconds, and checks again at 15, 30 and 60. You can also choose.
+- **Melody.** For Carnatic singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
+- **Melody of film songs.** Two networks listen: RMVPE, which is strong on a voice among instruments, and Basic Pitch, which hears every pitched note. Their results are added up, with more say for the voice where one is clearly heard, and otherwise a slight preference for the higher parts. The cheapest path through that, in which leaps, starts and stops cost something, is the melody. So it follows the singer, and the leading instrument in the interludes. The larger network (16 MB) is fetched the first time film music is heard.
 - **Sa.** Pitches that keep sounding (the drone) and the notes held steady are scored together. The three best candidates are offered. Sa can be changed, nudged by 10 cents, or hummed.
 - **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. 51 of those 70 were then moved towards one to seven songs each, sung by Shivkumar Kalyanaraman, and are held back less the more songs there were. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Every four swaras touched in a row are compared with how the 40 raagas are sung, and for the other 70 with what their scale leads one to expect. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
 - **Narrowing down.** The shares of the raagas are added up by chakra (Ri, Ga, Ma) and by parent melakarta (Dha, Ni). Picking a family you are sure of leaves only its raagas to compare.
@@ -52,6 +54,19 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 The certainty on the page is rough: real clips it was surest of were right only about half the time.
 
 The 40 learned: Anandabhairavi, Atana, Begada, Behag, Bhairavi, Bilahari, Devagandhari, Dhanyasi, Gaula, Harikambhoji, Husseni, Kalyani, Kamas, Kambhoji, Kanada, Kapi, Kedaragaula, Kharaharapriya, Madhyamavati, Mayamalavagaula, Mohanam, Mukhari, Natakurinji, Nattai, Pantuvarali, Purvikalyani, Ritigaula, Sahana, Sama, Sankarabharanam, Saveri, Senchurutti, Shanmukhapriya, Sindhubhairavi, Sri, Sriranjani, Surati, Todi, Varali, Yadukulakambhoji.
+
+### Film and light music
+
+No film songs with a written-out melody were at hand, so these stand in for them. "Right" is the share of the melody found within 50 cents. "Before" is the page up to version 0.9.1, which took everything for Carnatic singing. Now it finds the kind of music by itself.
+
+| | Clips | Found at all, before / now | Right, before / now | Breaks a minute, before / now |
+|---|---|---|---|---|
+| Karaoke pop songs with a voice (MIR-1K, Chinese) | 19 singers | 62% / 99% | 50% / 92% | 20 / 3 |
+| A song and a folk dance played by bands (MedleyDB sample) | 2 | 46% / 99% | 23% / 83% | 60 / 12 |
+| Orchestras (Orchset) | 57 before, 63 now | 28% / 95% | 6% / 36%, or 60% if the octave does not count | 8 / 10 |
+| Carnatic singing (Saraga Carnatic Melody Synth) | 15 | 90% / 90% | 86% / 86% | 9 / 8 |
+
+The settings were tuned on 4 or 5 of the singers, both band songs and 13 of the orchestra clips. The clips not tuned on score the same. RMVPE may have learned from MIR-1K itself, so expect less on other songs. In a singer's pauses the page now follows whatever leads, which these numbers do not count as a mistake or a success. The kind of music was right for all 21 songs of the first two rows and none of the 15 Carnatic clips was taken for film music. It has not been scored on real film songs.
 
 ### Learning from Shivkumar Kalyanaraman's songs
 
@@ -131,7 +146,7 @@ Learning from the 8 recordings in raagas outside the 40 changed nothing on singi
 
 ## Files
 
-`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `lookup.js` the raaga lookup, `worker.js` the analysis, `net.js` one copy of the FTA-Net model and `reader.js` the network that reads swaras. `lib/` holds the signal processing, `data/` the phrases and what the lookup shows, and `tools/` the scripts that made the models and the measurements. Tests: `node --test test/*.test.mjs`.
+`app.js` is the page, `written.js` its notation, `practice.js` the practice screen, `shelf.js` the saved references, `lookup.js` the raaga lookup, `worker.js` the analysis, `net.js` one copy of the melody models and `reader.js` the network that reads swaras. `lib/` holds the signal processing, `data/` the phrases and what the lookup shows, and `tools/` the scripts that made the models and the measurements. Tests: `node --test test/*.test.mjs`.
 
 ## Licence
 
@@ -144,7 +159,7 @@ The code is under the [MIT License](LICENSE). These files are not MIT:
 | `data/shivkumar-lessons.json` | **Non-commercial**, credit Shivkumar Kalyanaraman: learned from his recordings |
 | `data/lookup-measured.json` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credit the Indian Art Music Raga Recognition Dataset |
 | `models/notation.onnx`, `models/notation.json` | **Non-commercial**, credit Shivkumar Kalyanaraman: learned from his recordings and notations |
-| `models/`, the rest | CC BY 4.0 and MIT, see [models/README.md](models/README.md) |
+| `models/`, the rest | CC BY 4.0, MIT and Apache 2.0, see [models/README.md](models/README.md) |
 | `fonts/` | SIL Open Font License 1.1, see `fonts/OFL.txt` |
 | `vendor/onnxruntime/` | MIT, by Microsoft, see the notices there |
 
