@@ -78,7 +78,7 @@ Five Tamil film songs from the 1940s to 1965, one minute each, were tried afterw
 | Plucked | 4 and 7 | 2 to 8% | 61 to 87% |
 | Plucked, an octave lower | 4 to 13 | 16 to 35% | 76 to 88% |
 
-When the accompaniment is louder than the plucked notes, about half are still missed (14 to 69% caught). No real veena or violin recording with a written-out melody was tried. The price: in the pauses of Carnatic singers, accompaniment is now followed 36% of the time instead of 3%, and what that does to naming the raaga is not measured.
+When the accompaniment is louder than the plucked notes, about half are still missed (14 to 69% caught). No real veena or violin recording with a written-out melody was tried. The price: in the pauses of Carnatic singers, accompaniment is now followed 36% of the time instead of 3%. On the 15 clips, half a minute each, that did not clearly help or hurt naming the raaga: of the 7 whose song has a known raaga that the page can name, 4 come first instead of 3. One right answer became less sure (81% to 54%), and one clip got another Sa and moved away from the raaga its written melody gives. That is too few and too short to settle it.
 
 ### Learning from Shivkumar Kalyanaraman's songs
 
