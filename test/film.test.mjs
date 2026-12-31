@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Tracker, bands, chords, kind, classes, LOWEST, BINS, CONTOUR, MELS, WIDE, RATE } from '../lib/film.js';
+import { thin, Tracker, bands, chords, kind, classes, LOWEST, BINS, CONTOUR, MELS, WIDE, RATE } from '../lib/film.js';
 
 const bin = hz => 60 * Math.log2(hz / LOWEST), note = hz => 36 * Math.log2(hz / 27.5);
 function bump(n, at, top) { const r = new Float32Array(n); for (let k = 0; k < n; k++) r[k] = top * Math.exp(-(((k - at) / 1.2) ** 2)); return r; }
@@ -29,4 +29,8 @@ test('chords tell film music from a melody over a drone', () => {
   const drone = Array.from({ length: 700 }, (_, i) => 1 << 0 | 1 << 7 | 1 << [2, 4, 5, 9][Math.floor(i / 50) % 4] * (i % 3 ? 1 : 0)), song = Array.from({ length: 700 }, (_, i) => { const root = [0, 5, 7, 9][Math.floor(i / 175)]; return 1 << root | 1 << (root + 4) % 12 | 1 << (root + 7) % 12 | 1 << (root + 2) % 12; });
   assert.equal(kind({ chords: chords(drone), clear: .4, sounding: 1 }), 'careful'); assert.equal(kind({ chords: chords(song), clear: .2, sounding: 1 }), 'film'); assert.equal(kind({ chords: .5, clear: .8, sounding: .7 }), 'quick'); assert.equal(kind({ chords: .9, clear: .3, sounding: 1 }, 'film'), 'film');
   const notes = new Float32Array(2 * 88); notes[88 + 12] = .9; notes[88 + 3] = .1; assert.deepEqual([...classes(notes, 0, 2)], [0, 1]);
+});
+test('an instrument passage without singing is handed over, a pause and singing are not', () => {
+  const usual = [], loud = v => new Float32Array(500).fill(v), sung = new Float32Array(500).fill(220), little = new Float32Array(500).fill(220, 0, 200), ask = (line, v) => thin(line, loud(v), 122, 378, usual);
+  assert.equal(ask(sung, -20), false); assert.equal(ask(little, -22), true); assert.equal(ask(little, -45), false); assert.equal(ask(little, -20), true);
 });

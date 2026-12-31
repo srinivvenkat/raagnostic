@@ -1,12 +1,13 @@
 // Turns sound into a melody line and candidates for Sa, away from the screen's thread.
 //   quick line:   SwiftF0, for one voice or instrument, and as a first sketch of accompanied music
 //   careful line: FTA-Net trained on Carnatic singing, a second or two later, on several workers
-//   film line:    the voice or the instrument that leads in film and light music, a few seconds later; see lib/film.js
+//   film line:    the voice or the instrument that leads in film and light music, a few seconds later; see lib/film.js.
+//                 It also takes the stretches where the careful line, which knows only singing, finds little: a veena or violin alone
 // Unless the page says which, the notes that sound together decide what kind of music it is.
 import * as ort from './vendor/onnxruntime/ort.wasm.min.mjs';
 import { Resampler } from './lib/resample.js';
 import { pair, RATE as SLOW, HOP, BINS, REACH } from './lib/cfp.js';
-import { Tracker, bands, chords, kind, NEW, ASIDE, WIDE, HOP as STEP, NOTE_RATE, NOTE_HOP, NOTE_WIDE, NOTE_ASIDE, NOTE_NEW, CONTOUR } from './lib/film.js';
+import { Tracker, thin, SPAN, bands, chords, kind, NEW, ASIDE, WIDE, HOP as STEP, NOTE_RATE, NOTE_HOP, NOTE_WIDE, NOTE_ASIDE, NOTE_NEW, CONTOUR } from './lib/film.js';
 import { Drone, candidates, FRAME, HOP as DRONE_HOP } from './lib/sa.js';
 
 const FAST = 16000, WINDOW = 128, QUICK_HOP = 256, AHEAD = 10, BEHIND = 11;   // SwiftF0 frames of 16 ms; it looks 10 ahead and 11 back
@@ -38,7 +39,9 @@ async function voiced() {   // the large voice network is fetched when film musi
   try {
     const m = await get('models/rmvpe-small.onnx'); postMessage({ type: 'progress', file: 'voice', bytes: 0 });
     for (const w of pool.slice(0, 2)) { const at = idle.indexOf(w); if (at >= 0) idle.splice(at, 1); else w.wanted = m; if (at >= 0) w.postMessage({ type: 'voice', model: m }); }
-  } catch (e) { voice = null; postMessage({ type: 'error', message: 'the film music model could not be loaded: ' + (e?.message || e) }); }
+  } catch (e) {
+    voice = null; const j = job; if (j?.kind === 'careful') { forget(j); j.alone = true; console.warn(e); return finish(j); }   // Carnatic music goes on without it
+    postMessage({ type: 'error', message: 'the film music model could not be loaded: ' + (e?.message || e) }); }
 }
 
 class Tape {   // sound that grows
@@ -49,9 +52,9 @@ function grow(a, n) { if (a.length >= n) return a; const b = new a.constructor(M
 
 function start(m) {
   generation++; const auto = m.kind === 'auto', which = auto ? null : m.kind;
-  job = { id: generation, take: m.take, auto, kind: which, fast: new Resampler(m.rate, FAST), slow: auto || which === 'careful' ? new Resampler(m.rate, SLOW) : null, mid: auto || which === 'film' ? new Resampler(FAST, NOTE_RATE) : null,
+  job = { id: generation, take: m.take, auto, kind: which, fast: new Resampler(m.rate, FAST), slow: auto || which === 'careful' ? new Resampler(m.rate, SLOW) : null, mid: auto || which !== 'quick' ? new Resampler(FAST, NOTE_RATE) : null,
     m: new Tape(), noteAt: 0, voiceAt: 0, contour: new Map(), rows: new Map(), classes: [], dropped: false, tracker: new Tracker(), film: new Float32Array(4096), filmed: 0, checked: 0, conf: new Float32Array(4096), room: [], f: new Tape(), s: new Tape(), drone: new Drone(), droneAt: 0, quickAt: 0,
-    sketch: new Float32Array(4096), sketched: 0, line: new Float32Array(4096), sure: new Uint8Array(4096), lined: 0, feat: null, made: 0, top: [1e-9, 1e-9, 1e-9], queue: [], waiting: 0, ended: false, ask: 0, level: 0, spent: 0 };
+    sketch: new Float32Array(4096), sketched: 0, line: new Float32Array(4096), sure: new Uint8Array(4096), lined: 0, feat: null, made: 0, top: [1e-9, 1e-9, 1e-9], queue: [], waiting: 0, ended: false, lent: new Uint8Array(4096), fill: null, filled: 0, block: 0, ask: 0, level: 0, spent: 0 };
   postMessage({ type: 'started', id: job.id, take: job.take }); if (which === 'film') voiced();
 }
 
@@ -73,7 +76,7 @@ async function careful(j) {   // cuts the sound into windows of 128 frames for t
   if (j.cutting) return; j.cutting = true;
   while (j === job && j.kind === 'careful') {
     const last = j.flushed, total = last ? Math.max(1, Math.ceil(j.s.n / HOP) - 1) : Math.floor((j.s.n - REACH) / HOP) - 1;
-    if (j.queue.length > pool.length + 1) { await new Promise(r => { j.room.push(r); }); continue; }
+    if (j.queue.filter(q => !q.what).length > pool.length + 1) { await new Promise(r => { j.room.push(r); }); continue; }
     if (j.made >= total && !(last && j.made % WINDOW)) break;
     const at = Math.floor(j.made / WINDOW), i = j.made % WINDOW; if (!i) j.feat = new Float32Array(BINS * WINDOW * 3);
     if (j.made < total) {
@@ -92,6 +95,11 @@ function hand() {
     const w = idle[i], at = j.queue.findIndex(q => q.what !== 'voice' || w.voiced); if (at < 0) continue; const [q] = j.queue.splice(at, 1); idle.splice(i, 1); w.postMessage({ type: 'run', id: j.id, ...q }, [q.x.buffer]); for (const f of j.room.splice(0)) f();
   }
 }
+function snippet(j, at) { const a = (at * NOTE_NEW - NOTE_ASIDE) * NOTE_HOP, x = new Float32Array(NOTE_WIDE); for (let i = Math.max(0, -a); i < NOTE_WIDE && a + i < j.m.n; i++) x[i] = j.m.x[a + i]; return x; }
+function spectrum(j, at) {
+  const from = at * NEW - ASIDE; let top = 0; for (let i = Math.max(0, from * STEP), e = Math.min(j.f.n, (from + WIDE) * STEP); i < e; i++) top = Math.max(top, Math.abs(j.f.x[i])); j.loudest = Math.max(top, (j.loudest || 0) * .9);
+  return bands(j.f.x, j.f.n, from, j.loudest > 1e-4 ? .8 / j.loudest : 1);
+}
 async function film(j) {   // cuts the sound for the two networks that follow film music. The notes network also runs for a minute to tell what kind of music it is
   if (j.filming) return; j.filming = true;
   while (j === job) {
@@ -99,14 +107,51 @@ async function film(j) {   // cuts the sound for the two networks that follow fi
     const heard = j.noteAt * NOTE_NEW * NOTE_HOP / NOTE_RATE, wants = j.noteAt < notesDue && (j.kind === 'film' || j.auto && heard < CHECKS.at(-1) + 2), sings = j.voiceAt < voicesDue; if (!wants && !sings) break;
     if (j.queue.length > pool.length + 1) { await new Promise(r => { j.room.push(r); }); continue; }
     if (wants && (!sings || heard <= j.voiceAt * NEW / 100)) {
-      const a = (j.noteAt * NOTE_NEW - NOTE_ASIDE) * NOTE_HOP, x = new Float32Array(NOTE_WIDE); for (let i = Math.max(0, -a); i < NOTE_WIDE && a + i < j.m.n; i++) x[i] = j.m.x[a + i]; j.queue.push({ what: 'notes', at: j.noteAt++, x });
+      j.queue.push({ what: 'notes', at: j.noteAt, x: snippet(j, j.noteAt) }); j.noteAt++;
     } else {
-      const from = j.voiceAt * NEW - ASIDE; let top = 0; for (let i = Math.max(0, from * STEP), e = Math.min(j.f.n, (from + WIDE) * STEP); i < e; i++) top = Math.max(top, Math.abs(j.f.x[i])); j.loudest = Math.max(top, (j.loudest || 0) * .9);
-      j.queue.push({ what: 'voice', at: j.voiceAt++, x: bands(j.f.x, j.f.n, from, j.loudest > 1e-4 ? .8 / j.loudest : 1) });
+      j.queue.push({ what: 'voice', at: j.voiceAt, x: spectrum(j, j.voiceAt) }); j.voiceAt++;
     }
     j.asked = (j.asked || 0) + 1; hand(); await new Promise(r => setTimeout(r));   // let messages in
   }
   j.filming = false;
+}
+// While the careful line is followed, the stretches in which it finds little go to the two film networks, in blocks of NEW steps. Blocks in a row share one tracker.
+function lend(j) {
+  if (j.kind !== 'careful') return; const total = Math.ceil(j.f.n / STEP), known = j.cut && !j.waiting ? total : Math.min(j.lined, j.sketched);
+  while (j.block * NEW < total && (j.flushed && known >= total || known >= (j.block + 1) * NEW + SPAN)) {
+    const from = j.block * NEW, to = Math.min(total, from + NEW), a = Math.max(0, from - SPAN), b = Math.min(total, to + SPAN), take = !j.take && !j.alone && to - from > 50 && thin(j.line.subarray(a, b), loudness(j, a, b), from - a, to - a, j.usual ??= []);
+    if (take) {
+      if (!voice) voiced(); const f = j.fill && j.fill.to === from ? j.fill : null; if (f) f.to = to; else { const n = { from, to, tracker: new Tracker(), voiceAt: j.block, noteAt: Math.floor(from * STEP / FAST * NOTE_RATE / NOTE_HOP / NOTE_NEW), rows: new Map(), contour: new Map(), next: null }; if (j.fill) j.fill.next = n; j.fill = n; j.first ??= n; }
+    } else if (j.fill) j.fill.closed = true;
+    j.block++; if (!j.first) j.filled = to;
+  }
+  if (j.block * NEW >= total && known >= total && j.flushed) { j.judged = true; if (j.fill) j.fill.closed = true; }
+  borrow(j); supply(j);
+}
+const noteOf = t => t * STEP / FAST * NOTE_RATE / NOTE_HOP;
+function supply(j) {   // the sound of those stretches, one stretch after the other
+  for (let f = j.first; f; f = f.next) {
+    for (;;) {   // both networks side by side, and never many looks ahead of what has been worked off
+      const sings = f.voiceAt * NEW < f.to, wants = f.noteAt * NOTE_NEW <= noteOf(f.to) + 1; if (!sings && !wants) break; if (j.queue.filter(q => q.lent).length > pool.length + 1) return hand();
+      if (sings && (!wants || f.voiceAt * NEW <= f.noteAt * NOTE_NEW * NOTE_HOP / NOTE_RATE * 100)) { j.queue.push({ what: 'voice', lent: true, at: f.voiceAt, x: spectrum(j, f.voiceAt) }); f.voiceAt++; } else { j.queue.push({ what: 'notes', lent: true, at: f.noteAt, x: snippet(j, f.noteAt) }); f.noteAt++; }
+    }
+  }
+  hand();
+}
+function forget(j) { j.first = j.fill = null; j.block = j.filled = 0; j.judged = false; j.usual = []; j.lent.fill(0); j.queue = j.queue.filter(q => !q.lent); }
+function borrow(j) {
+  while (j.first) {
+    const f = j.first, T = f.tracker; while (T.top.length < f.to - f.from) { const at = (f.from + T.top.length) / NEW, rows = f.rows.get(Math.floor(at)); if (!rows) break; const n = Math.min(NEW, f.to - f.from - T.top.length); for (let i = 0; i < n; i++) T.row(rows.subarray(i * 360, i * 360 + 360)); }
+    const contour = i => f.contour.get(Math.floor(i / NOTE_NEW))?.subarray(i % NOTE_NEW * CONTOUR, (i % NOTE_NEW + 1) * CONTOUR), whole = f.closed && T.top.length === f.to - f.from;
+    while (T.t < T.ready(whole)) {
+      const t = f.from + T.t, p = noteOf(t), i = Math.floor(p), a = contour(i), b = contour(i + 1); if (!a || !b) break;
+      const at = Math.floor(t / NEW); T.step(f.rows.get(at).subarray(t % NEW * 360, t % NEW * 360 + 360), a, b, p - i);
+      if (t % NEW === NEW - 1) f.rows.delete(at); f.contour.delete(Math.floor(i / NOTE_NEW) - 1);
+    }
+    if (T.t) { const l = T.line(Math.max(0, (f.kept || 0) - 300)), at = f.from + T.t - l.length; j.film = grow(j.film, at + l.length); j.lent = grow(j.lent, at + l.length); j.film.set(l, at); j.lent.fill(1, at, at + l.length); f.kept = T.t; j.filled = Math.max(j.filled, f.from + (whole && T.t === f.to - f.from ? T.t : Math.max(0, T.t - 100))); }
+    if (!whole || T.t < f.to - f.from) return; j.first = f.next; if (j.fill === f) j.fill = null;
+  }
+  j.filled = Math.max(j.filled, Math.min(j.block * NEW, Math.ceil(j.f.n / STEP)));
 }
 function follow(j) {   // the film melody, as far as both networks have looked
   const total = Math.ceil(j.f.n / STEP), T = j.tracker, was = T.t;
@@ -125,31 +170,32 @@ function decide(j) {   // what kind of music this is: at the checks, or at the e
   const steps = Math.min(j.sketched, Math.round(heard * 100)), loud = loudness(j, 0, steps), order = Float32Array.from(loud).sort(), least = order[Math.floor(steps * .9)] - 20; let sounding = 0, clear = 0; for (let i = 0; i < steps; i++) if (loud[i] > least) { sounding++; if (j.conf[i] > .9) clear++; }
   const now = kind({ chords: chords(j.classes.slice(0, n).flatMap(c => [...c])), clear: clear / Math.max(1, sounding), sounding: sounding / Math.max(1, steps) }, j.kind); if (now === j.kind) return;
   if (j.kind === 'quick' && now === 'careful' && heard > CHECKS[1]) return;   // too fine a difference to start over for
-  j.kind = now; j.sent = 0; if (now === 'film') { if (j.dropped) { j.dropped = false; j.contour.clear(); j.rows.clear(); j.noteAt = j.voiceAt = j.filmed = 0; j.tracker = new Tracker(); } voiced(); } else j.contour.clear(), j.dropped = true;
+  j.kind = now; j.sent = 0; forget(j); if (now === 'film') { if (j.dropped) { j.dropped = false; j.contour.clear(); j.rows.clear(); j.noteAt = j.voiceAt = j.filmed = 0; j.tracker = new Tracker(); } voiced(); } else j.contour.clear(), j.dropped = true;
   if (now === 'careful') careful(j); film(j); send(j); askSa(j); finish(j);
 }
 let chunks = [], busy = false;
 function took(m) {
   hand(); const j = job; if (!j || m.id !== j.id) return;
   if (m.what) {
-    j.asked--; if (m.what === 'voice') { if (j.kind === 'film') j.rows.set(m.at, m.rows); } else { j.classes[m.at] = m.classes; if (j.kind === 'film' || !j.kind) { if (m.at >= Math.floor(j.tracker.t * STEP / FAST * NOTE_RATE / NOTE_HOP / NOTE_NEW)) j.contour.set(m.at, m.contour); } else j.dropped = true; decide(j); }
+    j.asked--; if (j.kind === 'careful') for (let f = j.first; f; f = f.next) { if (m.what === 'voice') { if (m.at >= Math.floor((f.from + f.tracker.t) / NEW) && m.at < f.voiceAt) f.rows.set(m.at, m.rows); } else if (m.at >= Math.floor(noteOf(f.from + f.tracker.t) / NOTE_NEW) && m.at < f.noteAt) f.contour.set(m.at, m.contour); }
+    if (m.what === 'voice') { if (j.kind === 'film') j.rows.set(m.at, m.rows); } else { j.classes[m.at] = m.classes; if (j.kind === 'film' || !j.kind) { if (m.at >= Math.floor(j.tracker.t * STEP / FAST * NOTE_RATE / NOTE_HOP / NOTE_NEW)) j.contour.set(m.at, m.contour); } else j.dropped = true; decide(j); }
     if (j.kind === 'film') follow(j); film(j); return finish(j);
   }
   const a = m.at * WINDOW + 1; j.line = grow(j.line, a + WINDOW); j.sure = grow(j.sure, a + WINDOW); j.sure[0] = 1; j.line.set(m.hz, a); j.sure.fill(1, a, a + WINDOW); j.waiting--;
   while (j.lined < j.sure.length && j.sure[j.lined]) j.lined++;
   if (j.kind === 'careful') send(j); finish(j);
 }
-const settled = j => j.kind === 'quick' ? j.sketched : j.kind === 'careful' ? Math.min(j.lined, j.sketched) : j.kind === 'film' ? Math.min(j.filmed, j.sketched) : 0;   // how far the melody is final
+const settled = j => j.kind === 'quick' ? j.sketched : j.kind === 'careful' ? Math.min(j.lined, j.sketched, j.filled) : j.kind === 'film' ? Math.min(j.filmed, j.sketched) : 0;   // how far the melody is final
 function best(j, i) {   // the careful line decides what the melody is; where the quick one agrees, its finer pitch is used
   const film = j.kind === 'film', known = film ? i < j.tracker.t : j.kind === 'careful' && j.sure[i]; if (!known) return i < j.sketched ? j.sketch[i] : 0;
-  const hz = film ? j.film[i] : j.line[i], q = i < j.sketched ? j.sketchAll[i] : 0; return hz && q && Math.abs(Math.log2(q / hz)) < .05 ? q : hz;
+  const hz = film ? j.film[i] : j.lent[i] && j.film[i] || j.line[i], q = i < j.sketched ? j.sketchAll[i] : 0; return hz && q && Math.abs(Math.log2(q / hz)) < .05 ? q : hz;
 }
 function melody(j, a, b) { return Float32Array.from({ length: b - a }, (_, i) => best(j, a + i)); }
 function loudness(j, a, b) {   // decibels over 30 ms around each step
   return Float32Array.from({ length: b - a }, (_, i) => { const at = (a + i) * 160 + 80, u = Math.max(0, at - 240), v = Math.min(j.f.n, at + 240); let s = 0; for (let k = u; k < v; k++) s += j.f.x[k] ** 2; return 10 * Math.log10(s / Math.max(1, v - u) + 1e-10); });
 }
 function send(j) {
-  const n = j.sketched, sure = settled(j), from = Math.max(0, Math.min(j.sent || 0, j.kind === 'careful' ? j.lined - WINDOW * 4 : j.kind === 'film' ? sure - 300 : sure) - 4), hz = melody(j, from, n); j.sent = sure;
+  const n = j.sketched, sure = settled(j), from = Math.max(0, Math.min(j.sent || 0, j.kind === 'careful' ? Math.min(j.lined - WINDOW * 4, sure - 300) : j.kind === 'film' ? sure - 300 : sure) - 4), hz = melody(j, from, n); j.sent = sure;
   postMessage({ type: 'line', id: j.id, from, hz, loud: loudness(j, from, n), sure, kind: j.kind, total: Math.ceil(j.f.n / 160), level: j.level, waiting: j.waiting });
 }
 function askSa(j, force) {
@@ -175,7 +221,10 @@ async function pump() {
   } catch (e) { postMessage({ type: 'error', message: String(e?.message || e) }); }
   busy = false;
 }
-function finish(j) { if (j.flushed && j.kind && (j.kind === 'quick' || j.kind === 'careful' && j.cut && !j.waiting || j.kind === 'film' && j.filmed >= Math.ceil(j.f.n / STEP)) && !j.done) { j.done = true; send(j); askSa(j, true); postMessage({ type: 'done', id: j.id }); } }
+function finish(j) {
+  const was = j.filled; lend(j); if (j.filled !== was) send(j);
+  if (j.flushed && j.kind && (j.kind === 'quick' || j.kind === 'careful' && j.cut && !j.waiting && j.judged && !j.first || j.kind === 'film' && j.filmed >= Math.ceil(j.f.n / STEP)) && !j.done) { j.done = true; send(j); askSa(j, true); postMessage({ type: 'done', id: j.id }); }
+}
 
 async function hum(m) {   // the pitch of a hummed note: the middle of its loud, steady part
   const x = Float32Array.from(new Resampler(m.rate, FAST).push(m.x)); let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v)); if (peak < .003 || x.length < 8000) return postMessage({ type: 'hummed', hz: 0 });

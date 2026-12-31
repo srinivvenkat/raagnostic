@@ -17,8 +17,8 @@ Then open http://localhost:8000. The microphone works on localhost or over HTTPS
 ## How it works
 
 - **What kind of music.** One voice or instrument, Carnatic music with accompaniment, or film and light music: the page tells them apart by how many pitch classes sound together besides the two commonest (a drone leaves few, chords and a bass leave more), and by how sure the one-voice model is. It decides after 8 seconds, and checks again at 15, 30 and 60. You can also choose.
-- **Melody.** For Carnatic singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree.
-- **Melody of film songs.** Two networks listen: RMVPE, which is strong on a voice among instruments, and Basic Pitch, which hears every pitched note. Their results are added up, with more say for the voice where one is clearly heard, and otherwise a slight preference for the higher parts. The cheapest path through that, in which leaps, starts and stops cost something, is the melody. So it follows the singer, and the leading instrument in the interludes. The larger network (16 MB) is fetched the first time film music is heard.
+- **Melody.** For Carnatic singing with accompaniment, a neural network trained on Carnatic music (FTA-Net) picks out the voice. For one voice or instrument, SwiftF0 is used alone. SwiftF0 also draws a quick first line while listening, and refines the pitch where the two agree. FTA-Net knows only singing and falls nearly silent when a veena or violin plays alone. So stretches of 2.5 seconds in which it finds melody less than half of the time, although the music goes on, are followed as film songs are (next point).
+- **Melody of film songs.** Two networks listen: RMVPE, which is strong on a voice among instruments, and Basic Pitch, which hears every pitched note. Their results are added up, with more say for the voice where one is clearly heard, and otherwise a slight preference for the higher parts. The cheapest path through that, in which leaps, starts and stops cost something, is the melody. So it follows the singer, and the leading instrument in the interludes. The larger network (16 MB) is fetched the first time film music, or such a stretch, is heard.
 - **Sa.** Pitches that keep sounding (the drone) and the notes held steady are scored together. The three best candidates are offered. Sa can be changed, nudged by 10 cents, or hummed.
 - **Raaga.** A clip is described by how long each pitch sounds, how long it is held, and which pitch follows which 0.3 seconds later, in steps of 20 cents. That is compared with 110 raagas. 40 of them were learned from recordings. The other 70 are predicted from their scale, marked "by scale", and held back a little. 51 of those 70 were then moved towards one to seven songs each, sung by Shivkumar Kalyanaraman, and are held back less the more songs there were. Because an average hides short notes, each scale is also judged by itself: which swaras are heard, missing, or only touched on the way up or down. Every four swaras touched in a row are compared with how the 40 raagas are sung, and for the other 70 with what their scale leads one to expect. For Abheri, Arabhi and Suddha Dhanyasi, their typical phrases are counted too. Sa is weighed together with the raaga, unless it was set by hand. The page says so when it is not sure.
 - **Narrowing down.** The shares of the raagas are added up by chakra (Ri, Ga, Ma) and by parent melakarta (Dha, Ni). Picking a family you are sure of leaves only its raagas to compare.
@@ -64,11 +64,21 @@ No film songs with a written-out melody were at hand, so these stand in for them
 | Karaoke pop songs with a voice (MIR-1K, Chinese) | 19 singers | 62% / 99% | 50% / 92% | 20 / 3 |
 | A song and a folk dance played by bands (MedleyDB sample) | 2 | 46% / 99% | 23% / 83% | 60 / 12 |
 | Orchestras (Orchset) | 57 before, 63 now | 28% / 95% | 6% / 36%, or 60% if the octave does not count | 8 / 10 |
-| Carnatic singing (Saraga Carnatic Melody Synth) | 15 | 90% / 90% | 86% / 86% | 9 / 8 |
+| Carnatic singing (Saraga Carnatic Melody Synth) | 15 | 90% / 97% | 86% / 93% | 9 / 8 |
 
 The settings were tuned on 4 or 5 of the singers, both band songs and 13 of the orchestra clips. The clips not tuned on score the same. RMVPE may have learned from MIR-1K itself, so expect less on other songs. In a singer's pauses the page now follows whatever leads, which these numbers do not count as a mistake or a success. The kind of music was right for all 21 songs of the first two rows and none of the 15 Carnatic clips was taken for film music.
 
-Five Tamil film songs from the 1940s to 1965, one minute each, were tried afterwards, without a written melody to compare with. **All five were taken for Carnatic music**, because their arrangements are sparse and follow the voice. The page then behaves as before, and says to choose Film or light music. With that chosen, a melody is found 91% of the time instead of 68%, with 28 breaks a minute instead of 38, and the added parts are mostly interludes. Newer film songs, with chords and a bass, are not tested.
+Five Tamil film songs from the 1940s to 1965, one minute each, were tried afterwards, without a written melody to compare with. **All five were taken for Carnatic music**, because their arrangements are sparse and follow the voice. The page says to choose Film or light music for such songs. With that chosen, a melody is found 91% of the time instead of 68%, with 28 breaks a minute instead of 38, and the added parts are mostly interludes. Newer film songs, with chords and a bass, are not tested. This was before version 0.10.2.
+
+**Fast instrument passages (0.10.2).** Because such songs were followed as Carnatic singing, their veena and violin passages were mostly lost. Tested on made-up fast runs over the accompaniment of a pop song, with "Carnatic" chosen: a note counts as caught if at least 40% of it is within 60 cents.
+
+| | Notes a second | Caught, before | Caught, now |
+|---|---|---|---|
+| Bowed | 4 to 13 | 6 to 48% | 83 to 100% |
+| Plucked | 4 and 7 | 2 to 8% | 61 to 87% |
+| Plucked, an octave lower | 4 to 13 | 16 to 35% | 76 to 88% |
+
+When the accompaniment is louder than the plucked notes, about half are still missed (14 to 69% caught). No real veena or violin recording with a written-out melody was tried. The price: in the pauses of Carnatic singers, accompaniment is now followed 36% of the time instead of 3%, and what that does to naming the raaga is not measured.
 
 ### Learning from Shivkumar Kalyanaraman's songs
 
